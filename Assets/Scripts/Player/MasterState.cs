@@ -1,4 +1,3 @@
-using System.Collections;
 using UnityEngine;
 
 public enum MasterStateType
@@ -10,36 +9,28 @@ public enum MasterStateType
     KnockedBack
 }
 
+/// <summary>
+/// Central physics-authority state machine (Free / Dashing / Stunned / Dead / KnockedBack).
+/// Uses FixedUpdate timers for frame-rate-independent dash distance and recovery on all hardware.
+/// </summary>
 [RequireComponent(typeof(Rigidbody2D))]
 public class MasterState : MonoBehaviour
 {
+    #region Shared Components & Core State
+
     [Header("Current Master State")]
     [SerializeField] private MasterStateType currentState = MasterStateType.Free;
-
-    [Header("Dash Settings")]
-    public float dashSpeed = 25f;
-    [Tooltip("Total Dash Lockout Time: Set to (Dash Animation Length + Extra Recovery Pause). Player cannot move or act during this entire duration.")]
-    public float dashTimer = 0.4f;
-    [Tooltip("Active forward slide duration before momentum stops (e.g. 0.2s). The remainder of dashTimer acts as the recovery pose.")]
-    public float dashSlideDuration = 0.2f;
-    public float dashCooldown = 0.5f;
 
     private Rigidbody2D rb;
     private Animator anim;
     private ActionState actionScript;
+    private PlayerInputHandler playerInput;
 
-    private Coroutine activeRoutine;
     private string originalTag;
-    private float lastDashTime = -100f;
     private float storedGravity;
+    private float stateTimerRemaining;
 
     public MasterStateType CurrentState => currentState;
-
-    // VFX / Audio Events
-    public event System.Action OnDashStarted;
-    public event System.Action OnDashEnded;
-    public event System.Action OnStunned;
-    public event System.Action OnDeath;
 
     /// <summary>
     /// True when player is allowed to move horizontally and jump.
@@ -52,12 +43,18 @@ public class MasterState : MonoBehaviour
     /// </summary>
     public bool CanAct => currentState == MasterStateType.Free;
 
+    public event System.Action OnDashStarted;
+    public event System.Action OnDashEnded;
+    public event System.Action OnStunned;
+    public event System.Action OnDeath;
+
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
         anim = GetComponent<Animator>();
         actionScript = GetComponent<ActionState>();
-        
+        playerInput = GetComponent<PlayerInputHandler>();
+
         originalTag = gameObject.tag;
         storedGravity = rb.gravityScale;
 
@@ -66,23 +63,42 @@ public class MasterState : MonoBehaviour
 
     private void Update()
     {
-        if (CanAct)
+        HandleDashInput();
+    }
+
+    private void FixedUpdate()
+    {
+        switch (currentState)
         {
-            if (Input.GetButtonDown("Dash") && Time.time >= lastDashTime + dashCooldown)
-            {
-                TriggerDash();
-            }
+            case MasterStateType.Dashing:
+                TickDashPhysics();
+                break;
+            case MasterStateType.KnockedBack:
+                TickTimedRecovery();
+                break;
+            case MasterStateType.Stunned:
+                TickTimedRecovery();
+                break;
+            case MasterStateType.Dead:
+                TickDeathTimer();
+                break;
         }
     }
 
     public void SetState(MasterStateType newState)
     {
+        // Always release horizontal dash's Y-freeze, including interrupted dashes.
+        if (currentState == MasterStateType.Dashing && newState != MasterStateType.Dashing)
+        {
+            rb.constraints = constraintsBeforeDash;
+            if (anim != null) anim.SetBool("isDASHING", false);
+        }
+
         currentState = newState;
 
         if (currentState == MasterStateType.Free)
         {
             gameObject.tag = originalTag;
-            // Restore gravity in case a previous state zeroed it
             rb.gravityScale = storedGravity;
         }
         else
@@ -91,56 +107,81 @@ public class MasterState : MonoBehaviour
         }
     }
 
-    // ==========================================
-    // DASH
-    // ==========================================
+    #endregion
+
+    #region Dash
+
+    [Header("Dash Settings")]
+    public float dashSpeed = 25f;
+    [Tooltip("Total Dash Lockout Time: Set to (Dash Animation Length + Extra Recovery Pause).")]
+    public float dashTimer = 0.4f;
+    [Tooltip("Active forward slide duration before momentum stops (e.g. 0.2s).")]
+    public float dashSlideDuration = 0.2f;
+    public float dashCooldown = 0.5f;
+
+    private float lastDashTime = -100f;
+    private float dashSlideRemaining;
+    private float dashDirection;
+    private RigidbodyConstraints2D constraintsBeforeDash;
+
+    private void HandleDashInput()
+    {
+        if (CanAct && playerInput != null && playerInput.DashPressed && Time.time >= lastDashTime + dashCooldown)
+        {
+            TriggerDash();
+        }
+    }
 
     public void TriggerDash()
     {
-        if (activeRoutine != null) StopCoroutine(activeRoutine);
-        activeRoutine = StartCoroutine(DashRoutine());
+        constraintsBeforeDash = rb.constraints;
+        SetState(MasterStateType.Dashing);
+
+        // Lock vertical position only inside physics step so corner contacts cannot lift the player.
+        rb.constraints = constraintsBeforeDash | RigidbodyConstraints2D.FreezePositionY;
+        rb.gravityScale = 0f;
+
+        dashDirection = transform.localScale.x > 0 ? 1f : -1f;
+        dashSlideRemaining = Mathf.Min(dashSlideDuration, dashTimer);
+        stateTimerRemaining = Mathf.Max(dashTimer, dashSlideRemaining);
+        lastDashTime = Time.time;
+
+        rb.linearVelocity = new Vector2(dashDirection * dashSpeed, 0f);
+
+        if (anim != null) anim.SetBool("isDASHING", true);
+        OnDashStarted?.Invoke();
     }
 
-    private IEnumerator DashRoutine()
+    private void TickDashPhysics()
     {
-        SetState(MasterStateType.Dashing);
-        anim.SetBool("isDASHING", true);
-        OnDashStarted?.Invoke();
+        float dt = Time.fixedDeltaTime;
+        stateTimerRemaining -= dt;
 
-        float direction = transform.localScale.x > 0 ? 1f : -1f;
-
-        // Zero gravity, straight horizontal line
-        rb.gravityScale = 0f;
-        rb.linearVelocity = new Vector2(direction * dashSpeed, 0f);
-
-        float slideTime = Mathf.Min(dashSlideDuration, dashTimer);
-
-        // 1. Active dash slide
-        yield return new WaitForSeconds(slideTime);
-
-        // 2. Stop momentum for the recovery pose
-        rb.linearVelocity = Vector2.zero;
-
-        // 3. Wait remaining duration (intentional end-lag recovery)
-        float recoveryTime = dashTimer - slideTime;
-        if (recoveryTime > 0f)
+        if (dashSlideRemaining > 0f)
         {
-            yield return new WaitForSeconds(recoveryTime);
+            dashSlideRemaining -= dt;
+            rb.linearVelocity = new Vector2(dashDirection * dashSpeed, 0f);
+        }
+        else
+        {
+            rb.linearVelocity = Vector2.zero;
         }
 
-        lastDashTime = Time.time;
-        anim.SetBool("isDASHING", false);
-        OnDashEnded?.Invoke();
-        SetState(MasterStateType.Free);
+        if (stateTimerRemaining <= 0f)
+        {
+            lastDashTime = Time.time;
+            if (anim != null) anim.SetBool("isDASHING", false);
+            OnDashEnded?.Invoke();
+            SetState(MasterStateType.Free);
+        }
     }
 
-    // ==========================================
-    // RECOIL (doesn't interrupt combat state)
-    // ==========================================
+    #endregion
+
+    #region Recoil & Knockback
 
     /// <summary>
-    /// Applies a physics recoil pushback (e.g. on landing sword hits)
-    /// WITHOUT interrupting attack states, combos, or inputs.
+    /// Applies a physics recoil pushback WITHOUT interrupting attack states or combos.
     /// </summary>
     public void ApplyRecoil(float velocityX, float velocityY)
     {
@@ -150,12 +191,7 @@ public class MasterState : MonoBehaviour
         rb.linearVelocity = new Vector2(velocityX, velocityY);
     }
 
-    // ==========================================
-    // KNOCKBACK (takes damage, enemy hits, hazards)
-    // ==========================================
-
     /// <summary>
-    /// Used when the player takes damage or gets launched by an enemy.
     /// Locks player into KnockedBack state for recoveryTime.
     /// </summary>
     public void ApplyKnockback(float velocityX, float velocityY, float recoveryTime = 0.2f)
@@ -163,71 +199,61 @@ public class MasterState : MonoBehaviour
         if (currentState == MasterStateType.Dead)
             return;
 
-        if (activeRoutine != null) StopCoroutine(activeRoutine);
-        activeRoutine = StartCoroutine(KnockbackRoutine(velocityX, velocityY, recoveryTime));
-    }
-
-    private IEnumerator KnockbackRoutine(float velocityX, float velocityY, float recoveryTime)
-    {
         SetState(MasterStateType.KnockedBack);
-
-        // Restore gravity so knockback arcs naturally
         rb.gravityScale = storedGravity;
         rb.linearVelocity = new Vector2(velocityX, velocityY);
-
-        yield return new WaitForSeconds(recoveryTime);
-        
-        SetState(MasterStateType.Free);
+        stateTimerRemaining = Mathf.Max(0.01f, recoveryTime);
     }
 
-    // ==========================================
-    // STUN (posture break)
-    // ==========================================
+    private void TickTimedRecovery()
+    {
+        stateTimerRemaining -= Time.fixedDeltaTime;
+        if (stateTimerRemaining <= 0f)
+            SetState(MasterStateType.Free);
+    }
+
+    #endregion
+
+    #region Stun & Death
 
     public void TriggerStun(float duration)
     {
-        if (activeRoutine != null) StopCoroutine(activeRoutine);
-        activeRoutine = StartCoroutine(StunRoutine(duration));
-    }
+        if (currentState == MasterStateType.Dead)
+            return;
 
-    private IEnumerator StunRoutine(float duration)
-    {
         SetState(MasterStateType.Stunned);
         OnStunned?.Invoke();
         rb.linearVelocity = Vector2.zero;
         rb.gravityScale = storedGravity;
-
-        yield return new WaitForSeconds(duration);
-        SetState(MasterStateType.Free);
+        stateTimerRemaining = Mathf.Max(0.01f, duration);
     }
-
-    // ==========================================
-    // DEATH
-    // ==========================================
 
     public void TriggerDeath(float duration)
     {
-        if (activeRoutine != null) StopCoroutine(activeRoutine);
-        activeRoutine = StartCoroutine(DeathRoutine(duration));
-    }
+        if (currentState == MasterStateType.Dead)
+            return;
 
-    private IEnumerator DeathRoutine(float duration)
-    {
         SetState(MasterStateType.Dead);
-        anim.SetBool("isDEAD", true);
+        if (anim != null) anim.SetBool("isDEAD", true);
         OnDeath?.Invoke();
         rb.linearVelocity = Vector2.zero;
-        
-        yield return new WaitForSeconds(duration);
+        stateTimerRemaining = Mathf.Max(0.01f, duration);
     }
 
-    // ==========================================
-    // ANIM CLEANUP
-    // ==========================================
+    private void TickDeathTimer()
+    {
+        if (stateTimerRemaining > 0f)
+            stateTimerRemaining -= Time.fixedDeltaTime;
+    }
+
+    #endregion
+
+    #region Animator Cleanup
 
     public void ResetAnim()
     {
-        anim.SetBool("isGAURDING", false);
+        if (anim == null) return;
+        anim.SetBool("isGUARDING", false);
         anim.SetBool("isRUNNING", false);
         anim.SetBool("isJUMPING", false);
         anim.SetBool("isFALLING", false);
@@ -236,4 +262,6 @@ public class MasterState : MonoBehaviour
         anim.SetBool("isWALLSTUCK", false);
         anim.SetInteger("AttackIndex", 0);
     }
+
+    #endregion
 }

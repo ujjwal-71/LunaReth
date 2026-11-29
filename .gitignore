@@ -14,6 +14,7 @@
 /[Ll]ibrary/
 /[Tt]emp/
 /[Oo]bj/
+/[Bb]in/
 /[Bb]uild/
 /[Bb]uilds/
 /[Ll]ogs/
@@ -23,10 +24,17 @@
 # By default unity supports Blender asset imports, *.blend1 blender files do not need to be committed to version control.
 *.blend1
 *.blend1.meta
+/*.blend
+/*.blend.meta
 
-# MemoryCaptures can get excessive in size.
-# They also could contain extremely sensitive data
+# MemoryCaptures, Profiler & Visual Audits can get excessive in size.
 /[Mm]emoryCaptures/
+/[Pp]rofilerCaptures/
+/[Cc]aptures/
+*.raw
+*.snap
+*.prof
+*.trace
 
 # Recordings can get excessive in size
 /[Rr]ecordings/
@@ -39,10 +47,44 @@
 # Jetbrains Rider personal-layer settings
 *.DotSettings.user
 
-# Visual Studio cache directory
+# IDE & Editor files
 .vs/
 .vscode/
+.idea/
+.fleet/
+*.DotSettings
+*.DotSettings.user
+*.code-workspace
+
+# Agent & AI tool configurations
 .continue/
+.cline/
+.clinerules/
+.clineignore
+.agent/
+.geminiignore
+.cursor/
+.aider*
+
+# Python artifacts & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# OS-generated files
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
 
 # Gradle cache directory
 .gradle/
@@ -106,6 +148,8 @@ InitTestScene*.unity*
 /[Aa]ssets/AddressableAssetsData/*/*.bin*
 
 # Visual Scripting auto-generated files
+/[Aa]ssets/Unity.VisualScripting.Generated/
+/[Aa]ssets/Unity.VisualScripting.Generated.meta
 /[Aa]ssets/Unity.VisualScripting.Generated/VisualScripting.Flow/UnitOptions.db
 /[Aa]ssets/Unity.VisualScripting.Generated/VisualScripting.Flow/UnitOptions.db.meta
 /[Aa]ssets/Unity.VisualScripting.Generated/VisualScripting.Core/Property Providers

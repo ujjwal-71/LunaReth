@@ -1,0 +1,137 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d844a6a64f4873e4faa157fb9bf87a2d, type: 3}
+  m_Name: SoundBank
+  m_EditorClassIdentifier: Assembly-CSharp::SoundBankSO
+  defaultAmbience: {fileID: 0}
+  ambienceVolume: 0.45
+  soundGroups:
+  - eventId: 0
+    clips: []
+    baseVolume: 1
+    volumeJitter: 0.08
+    pitchRange: {x: 0.94, y: 1.06}
+    minCooldown: 0.03
+  - eventId: 1
+    clips: []
+    baseVolume: 1
+    volumeJitter: 0.08
+    pitchRange: {x: 0.94, y: 1.06}
+    minCooldown: 0.03
+  - eventId: 2
+    clips: []
+    baseVolume: 1
+    volumeJitter: 0.08
+    pitchRange: {x: 0.94, y: 1.06}
+    minCooldown: 0.03
+  - eventId: 3
+    clips: []
+    baseVolume: 1
+    volumeJitter: 0.08
+    pitchRange: {x: 0.94, y: 1.06}
+    minCooldown: 0.03
+  - eventId: 4
+    clips: []
+    baseVolume: 1
+    volumeJitter: 0.08
+    pitchRange: {x: 0.94, y: 1.06}
+    minCooldown: 0.03
+  - eventId: 5
+    clips: []
+    baseVolume: 1
+    volumeJitter: 0.08
+    pitchRange: {x: 0.94, y: 1.06}
+    minCooldown: 0.03
+  - eventId: 6
+    clips: []
+    baseVolume: 1
+    volumeJitter: 0.08
+    pitchRange: {x: 0.94, y: 1.06}
+    minCooldown: 0.03
+  - eventId: 7
+    clips: []
+    baseVolume: 1
+    volumeJitter: 0.08
+    pitchRange: {x: 0.94, y: 1.06}
+    minCooldown: 0.03
+  - eventId: 8
+    clips: []
+    baseVolume: 1
+    volumeJitter: 0.08
+    pitchRange: {x: 0.94, y: 1.06}
+    minCooldown: 0.03
+  - eventId: 9
+    clips: []
+    baseVolume: 1
+    volumeJitter: 0.08
+    pitchRange: {x: 0.94, y: 1.06}
+    minCooldown: 0.03
+  - eventId: 10
+    clips: []
+    baseVolume: 1
+    volumeJitter: 0.08
+    pitchRange: {x: 0.94, y: 1.06}
+    minCooldown: 0.03
+  - eventId: 11
+    clips: []
+    baseVolume: 1
+    volumeJitter: 0.08
+    pitchRange: {x: 0.94, y: 1.06}
+    minCooldown: 0.03
+  - eventId: 12
+    clips: []
+    baseVolume: 1
+    volumeJitter: 0.08
+    pitchRange: {x: 0.94, y: 1.06}
+    minCooldown: 0.03
+  - eventId: 13
+    clips: []
+    baseVolume: 1
+    volumeJitter: 0.08
+    pitchRange: {x: 0.94, y: 1.06}
+    minCooldown: 0.03
+  - eventId: 14
+    clips: []
+    baseVolume: 1
+    volumeJitter: 0.08
+    pitchRange: {x: 0.94, y: 1.06}
+    minCooldown: 0.03
+  - eventId: 15
+    clips: []
+    baseVolume: 1
+    volumeJitter: 0.08
+    pitchRange: {x: 0.94, y: 1.06}
+    minCooldown: 0.03
+  - eventId: 16
+    clips: []
+    baseVolume: 1
+    volumeJitter: 0.08
+    pitchRange: {x: 0.94, y: 1.06}
+    minCooldown: 0.03
+  - eventId: 17
+    clips: []
+    baseVolume: 1
+    volumeJitter: 0.08
+    pitchRange: {x: 0.94, y: 1.06}
+    minCooldown: 0.03
+  - eventId: 18
+    clips: []
+    baseVolume: 1
+    volumeJitter: 0.08
+    pitchRange: {x: 0.94, y: 1.06}
+    minCooldown: 0.03
+  - eventId: 19
+    clips: []
+    baseVolume: 1
+    volumeJitter: 0.08
+    pitchRange: {x: 0.94, y: 1.06}
+    minCooldown: 0.03

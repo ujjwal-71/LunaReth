@@ -1,21 +1,15 @@
-using System.Collections.Generic;
+using System;
 using UnityEngine;
 
-public enum EnemyArchetype
-{
-    Custom,
-    GroundPatrol,
-    HeavyJumper,
-    Flying
-}
-
-[System.Serializable]
+[Serializable]
 public class EnemyAttackData
 {
     [Tooltip("Trigger name in the Animator Controller (e.g. 'Attack1', 'JumpSlam', 'Thrust').")]
     public string animationTrigger = "Attack1";
     [Tooltip("Maximum distance from target to select this attack.")]
     public float attackRange = 2.0f;
+    [Tooltip("Windup telegraph before active hit frames.")]
+    public float telegraphDuration = 0.25f;
     [Tooltip("Health damage dealt on hit.")]
     public int damage = 15;
     [Tooltip("Horizontal knockback force applied to player on hit.")]
@@ -32,72 +26,14 @@ public class EnemyAttackData
     [HideInInspector] public float lastUsedTime = -100f;
 }
 
+/// <summary>
+/// Modular Enemy Coordinator: manages Archetype locomotion, Respawn Policy (Respawnable vs OneTimeKill),
+/// Sekiro Posture & Deathblows, Boss Phases, and any attached IEnemyAttackModule components
+/// (EnemyMeleeModule, EnemyProjectileModule, EnemyContactRushModule).
+/// </summary>
 [RequireComponent(typeof(Rigidbody2D))]
 public class EnemyBase : MonoBehaviour
 {
-    [Header("Archetype & Preset")]
-    [Tooltip("Select an archetype to auto-apply recommended defaults. Values remain 100% public and tunable.")]
-    public EnemyArchetype preset = EnemyArchetype.GroundPatrol;
-
-    [Header("Vitals & Posture (Sekiro)")]
-    public int maxHealth = 100;
-    public int maxStun = 100;
-    [Tooltip("Posture recovered per second when calm.")]
-    [Min(0f)] public float postureRate = 12f;
-    [Tooltip("Calm delay (seconds) before posture begins recovering.")]
-    [Min(0f)] public float postureDelay = 1.5f;
-
-    [Header("Locomotion (All Public for Tuning)")]
-    public float walkSpeed = 3.0f;
-    public float chaseSpeed = 5.5f;
-    public float detectionRange = 8.0f;
-    public float attackRange = 2.0f;
-
-    [Header("Heavy Jumper Settings (If Applicable)")]
-    public Vector2 jumpForce = new Vector2(6.0f, 12.0f);
-    public float jumpCooldown = 3.0f;
-
-    [Header("Flying Settings (If Applicable)")]
-    public float hoverHeight = 3.5f;
-    public float swoopSpeed = 7.0f;
-
-    [Header("Raycast Anchors & Layers")]
-    [Tooltip("Point at feet/front for checking platform ledges so ground enemies don't walk off cliffs.")]
-    public Transform groundRay;
-    [Tooltip("Point at eye/chest level for forward wall checks and line-of-sight.")]
-    public Transform frontRay;
-    public LayerMask groundLayer;
-    public LayerMask wallLayer;
-    public LayerMask playerLayer;
-
-    [Header("Multiplayer / Lock-On Target System")]
-    [Tooltip("The specific player currently locked-on.")]
-    public Transform currentTarget;
-    [Tooltip("How long (in seconds) the enemy remembers and pursues the locked-on player after losing line-of-sight.")]
-    public float targetMemoryDuration = 5.0f;
-    private float targetLostTimer = 0f;
-
-    [Header("Boss Phases & Transitions")]
-    [Tooltip("Total phases. Set to 1 for standard enemies, 2 or 3 for multi-phase bosses.")]
-    public int totalPhases = 1;
-    public int currentPhase = 1;
-    [Range(0.1f, 0.9f)] public float phase2HpThreshold = 0.5f;
-
-    [Header("Self-Healing (Optional)")]
-    public bool canHeal = false;
-    public int healAmount = 25;
-    public float healCooldown = 15.0f;
-    [Range(0.1f, 0.9f)] public float healHpThreshold = 0.35f;
-    private float lastHealTime = -100f;
-
-    [Header("Attacks List (Single Hitbox Workflow)")]
-    [Tooltip("Single child hitbox GameObject with EnemyAttack.cs attached. Auto-found if unassigned.")]
-    public EnemyAttack activeHitbox;
-    public EnemyAttackData[] attacks = new EnemyAttackData[]
-    {
-        new EnemyAttackData() { animationTrigger = "Attack1", attackRange = 2.0f, damage = 15, cooldown = 1.5f }
-    };
-
     public enum State
     {
         idle,
@@ -108,202 +44,371 @@ public class EnemyBase : MonoBehaviour
         executionVulnerable,
         phaseTransition,
         healing,
-        dead
+        dead,
+        telegraph
     }
 
-    [Header("Current AI State")]
+    #region Shared Components & Core Lifecycle
+
+    [Header("State (Read Only)")]
     [SerializeField] private State currentState = State.patrol;
+
+    private Rigidbody2D rb;
+    private Animator anim;
+    private Collider2D bodyCollider;
+    private IEnemyAttackModule[] attackModules = Array.Empty<IEnemyAttackModule>();
+
+    private Vector2 targetVelocity;
+    private float stateTimer;
+    private float jumpTimer;
+    private bool forcedVelocityActive;
+    private bool isFlying;
+
+    public State CurrentState => currentState;
+    public bool CanBeFinished => currentState == State.executionVulnerable;
+    public bool IsDeadOrVulnerable => currentState == State.dead || currentState == State.executionVulnerable;
+
+    public event Action<int, int> OnDamaged;
+    public event Action<int, int> OnPostureChanged;
+    public event Action<EnemyAttackPlan> OnTelegraphStarted;
+    public event Action<float> OnFinisherWindowOpened;
+    public event Action<int> OnPhaseChanged;
+    public event Action OnDefeated;
+
+    private void Awake()
+    {
+        rb = GetComponent<Rigidbody2D>();
+        anim = GetComponent<Animator>();
+        bodyCollider = GetComponent<Collider2D>();
+
+        if (activeHitbox == null)
+            activeHitbox = GetComponentInChildren<EnemyAttack>(true);
+
+        DiscoverAttackModules();
+
+        if (EffectiveRespawnPolicy == EnemyRespawnPolicy.OneTimeKill &&
+            WorldPersistenceRegistry.IsEnemyDefeated(EffectivePersistentId))
+        {
+            gameObject.SetActive(false);
+            return;
+        }
+
+        isFlying = EffectiveArchetype == EnemyArchetype.Flying;
+        if (isFlying && rb != null)
+            rb.gravityScale = 0f;
+
+        currentHealth = MaxHealth;
+        currentStun = MaxPosture;
+        currentPhase = 1;
+        currentState = EffectiveArchetype == EnemyArchetype.StationaryTurret ? State.idle : State.patrol;
+    }
+
+    private void FixedUpdate()
+    {
+        if (currentState == State.dead)
+            return;
+
+        float dt = Time.fixedDeltaTime;
+        RecoverPosture(dt);
+        UpdateTargetLockOn(dt);
+        CheckPhaseProgression();
+        TickStateMachine(dt);
+        ApplyFixedMotion();
+    }
+
+    private void DiscoverAttackModules()
+    {
+        attackModules = GetComponents<IEnemyAttackModule>();
+        if (attackModules != null && attackModules.Length > 1)
+        {
+            Array.Sort(attackModules, (a, b) => b.Priority.CompareTo(a.Priority));
+        }
+    }
+
+    private void TickStateMachine(float dt)
+    {
+        switch (currentState)
+        {
+            case State.idle: TickIdle(dt); break;
+            case State.patrol: TickPatrol(dt); break;
+            case State.chase: TickChase(dt); break;
+            case State.telegraph: TickTelegraph(dt); break;
+            case State.attack: TickAttack(dt); break;
+            case State.stun: TickStun(dt); break;
+            case State.executionVulnerable: TickExecutionVulnerable(dt); break;
+            case State.phaseTransition: TickPhaseTransition(dt); break;
+            case State.healing: TickHealing(dt); break;
+        }
+    }
+
+    private void ApplyFixedMotion()
+    {
+        if (rb == null || currentState == State.stun || currentState == State.dead || currentState == State.executionVulnerable)
+            return;
+
+        if (forcedVelocityActive)
+        {
+            targetVelocity.y = isFlying ? targetVelocity.y : rb.linearVelocity.y;
+            rb.linearVelocity = targetVelocity;
+            return;
+        }
+
+        if (isFlying)
+        {
+            rb.linearVelocity = targetVelocity;
+        }
+        else
+        {
+            targetVelocity.y = rb.linearVelocity.y;
+            rb.linearVelocity = targetVelocity;
+        }
+    }
+
+    public void TriggerAnimator(string triggerName)
+    {
+        if (anim != null && !string.IsNullOrEmpty(triggerName))
+            anim.SetTrigger(triggerName);
+    }
+
+    public void SetForcedHorizontalVelocity(float vx)
+    {
+        forcedVelocityActive = true;
+        targetVelocity.x = vx;
+    }
+
+    #endregion
+
+    #region Preset, Identity & Respawn Policy
+
+    [Header("Preset & Respawn Policy")]
+    [Tooltip("Optional ScriptableObject preset. If assigned, overrides base archetype, vitals, and respawn policy.")]
+    public EnemyPresetSO presetConfig;
+    public EnemyArchetype preset = EnemyArchetype.GroundPatrol;
+    public EnemyRespawnPolicy respawnPolicy = EnemyRespawnPolicy.RespawnableMob;
+    [Tooltip("Unique ID required for OneTimeKill bosses to stay dead and unlock BossGates across reloads.")]
+    public string persistentId;
+
+    public EnemyArchetype EffectiveArchetype => presetConfig != null ? presetConfig.archetype : preset;
+    public EnemyRespawnPolicy EffectiveRespawnPolicy => presetConfig != null ? presetConfig.respawnPolicy : respawnPolicy;
+    public string EffectivePersistentId => !string.IsNullOrEmpty(persistentId)
+        ? persistentId
+        : $"{gameObject.scene.name}_{name}_{Mathf.RoundToInt(transform.position.x)}_{Mathf.RoundToInt(transform.position.y)}";
+
+    #endregion
+
+    #region Vitals, Posture & Deathblow
+
+    [Header("Vitals & Posture (Sekiro)")]
+    public int maxHealth = 100;
+    public int maxStun = 100;
+    [Min(0f)] public float postureRate = 12f;
+    [Min(0f)] public float postureDelay = 1.5f;
 
     private int currentHealth;
     private int currentStun;
     private float lastStunTime;
     private float postureRemainder;
 
-    private Rigidbody2D rb;
-    private Animator anim;
-    private Transform tf;
+    public int MaxHealth => presetConfig != null ? presetConfig.maxHealth : maxHealth;
+    public int MaxPosture => presetConfig != null ? presetConfig.maxPosture : maxStun;
+    public int CurrentHealth => currentHealth;
+    public int CurrentPosture => currentStun;
 
-    private Vector2 targetVelocity;
-    private float stateTimer;
-    private float jumpTimer;
-    private bool isGrounded;
-    private bool isFlying;
-
-    public State CurrentState => currentState;
-    public bool CanBeFinished => currentState == State.executionVulnerable;
-
-    private void OnValidate()
+    public void TakeDamage(int amount)
     {
-        // Auto-sets recommended default values when switching preset in Inspector.
-        // User can freely edit any variable afterwards or choose 'Custom'.
-        if (preset == EnemyArchetype.GroundPatrol)
-        {
-            walkSpeed = 3.0f;
-            chaseSpeed = 5.5f;
-            detectionRange = 8.0f;
-            attackRange = 2.0f;
-        }
-        else if (preset == EnemyArchetype.HeavyJumper)
-        {
-            walkSpeed = 2.0f;
-            chaseSpeed = 4.0f;
-            jumpForce = new Vector2(7.0f, 13.0f);
-            jumpCooldown = 3.0f;
-            detectionRange = 10.0f;
-            attackRange = 3.0f;
-        }
-        else if (preset == EnemyArchetype.Flying)
-        {
-            walkSpeed = 4.0f;
-            chaseSpeed = 6.0f;
-            hoverHeight = 3.5f;
-            swoopSpeed = 8.0f;
-            detectionRange = 10.0f;
-            attackRange = 2.5f;
-        }
-    }
-
-    private void Awake()
-    {
-        rb = GetComponent<Rigidbody2D>();
-        tf = GetComponent<Transform>();
-        anim = GetComponent<Animator>();
-
-        if (activeHitbox == null)
-            activeHitbox = GetComponentInChildren<EnemyAttack>(true);
-
-        isFlying = (preset == EnemyArchetype.Flying);
-        if (isFlying)
-            rb.gravityScale = 0f;
-
-        currentHealth = maxHealth;
-        currentStun = maxStun;
-        currentPhase = 1;
-        currentState = State.patrol;
-    }
-
-    private void Update()
-    {
-        RecoverPosture();
-        UpdateTargetLockOn();
-        CheckPhaseProgression();
-
-        if (currentState == State.dead)
+        if (amount <= 0 || currentState == State.dead)
             return;
 
-        switch (currentState)
-        {
-            case State.idle:
-                TickIdle();
-                break;
-            case State.patrol:
-                TickPatrol();
-                break;
-            case State.chase:
-                TickChase();
-                break;
-            case State.attack:
-                TickAttack();
-                break;
-            case State.stun:
-                TickStun();
-                break;
-            case State.executionVulnerable:
-                TickExecutionVulnerable();
-                break;
-            case State.phaseTransition:
-                TickPhaseTransition();
-                break;
-            case State.healing:
-                TickHealing();
-                break;
-        }
+        currentHealth = Mathf.Max(0, currentHealth - amount);
+        OnDamaged?.Invoke(amount, currentHealth);
+
+        if (currentHealth <= 0 && currentState != State.executionVulnerable)
+            OpenFinisherWindow(5.0f);
     }
 
-    private void FixedUpdate()
+    public void TakePostureDamage(int amount)
     {
-        // Physics impulses (knockback, stun) take priority over locomotion
-        if (currentState == State.stun || currentState == State.dead || currentState == State.executionVulnerable)
+        if (amount <= 0 || currentState == State.dead || currentState == State.executionVulnerable)
             return;
 
-        if (isFlying)
+        currentStun = Mathf.Max(0, currentStun - amount);
+        lastStunTime = Time.time;
+        postureRemainder = 0f;
+        OnPostureChanged?.Invoke(currentStun, MaxPosture);
+
+        if (currentStun <= 0)
+            OpenFinisherWindow(4.0f);
+    }
+
+    private void RecoverPosture(float dt)
+    {
+        float delay = presetConfig != null ? presetConfig.postureDelay : postureDelay;
+        float rate = presetConfig != null ? presetConfig.postureRecoveryRate : postureRate;
+
+        if (currentStun >= MaxPosture || currentState == State.executionVulnerable
+            || currentState == State.dead || Time.time < lastStunTime + delay)
+            return;
+
+        postureRemainder += rate * dt;
+        int recovered = Mathf.FloorToInt(postureRemainder);
+        if (recovered <= 0) return;
+
+        currentStun = Mathf.Min(MaxPosture, currentStun + recovered);
+        postureRemainder -= recovered;
+        OnPostureChanged?.Invoke(currentStun, MaxPosture);
+
+        if (currentStun >= MaxPosture)
+            postureRemainder = 0f;
+    }
+
+    public void OpenFinisherWindow(float duration)
+    {
+        CancelActiveAttack();
+        ResetAnim();
+        stateTimer = duration;
+        currentState = State.executionVulnerable;
+        if (anim != null) anim.SetBool("isStunned", true);
+        targetVelocity = Vector2.zero;
+        OnFinisherWindowOpened?.Invoke(duration);
+    }
+
+    private void TickExecutionVulnerable(float dt)
+    {
+        targetVelocity = Vector2.zero;
+        stateTimer -= dt;
+        if (stateTimer > 0f) return;
+
+        // Prevent 0 HP walking-corpse bug if Deathblow window expires
+        if (currentHealth <= 0)
         {
-            rb.linearVelocity = targetVelocity;
+            if (EffectiveRespawnPolicy == EnemyRespawnPolicy.RespawnableMob)
+            {
+                FinalizeDeath();
+                return;
+            }
+            currentHealth = Mathf.Max(1, Mathf.RoundToInt(MaxHealth * 0.15f));
         }
-        else
+
+        currentStun = MaxPosture / 2;
+        ResetAnim();
+        currentState = State.chase;
+    }
+
+    public void ExecuteFinisher(int fatalDamage)
+    {
+        if (currentState != State.executionVulnerable)
+            return;
+
+        FinalizeDeath();
+    }
+
+    private void FinalizeDeath()
+    {
+        CancelActiveAttack();
+        currentHealth = 0;
+        currentStun = 0;
+        ResetAnim();
+        currentState = State.dead;
+        targetVelocity = Vector2.zero;
+        if (rb != null) rb.linearVelocity = Vector2.zero;
+        if (anim != null) anim.SetBool("isDead", true);
+
+        if (bodyCollider != null) bodyCollider.enabled = false;
+        if (activeHitbox != null) activeHitbox.gameObject.SetActive(false);
+
+        if (EffectiveRespawnPolicy == EnemyRespawnPolicy.OneTimeKill)
+            WorldPersistenceRegistry.MarkEnemyDefeated(EffectivePersistentId);
+
+        OnDefeated?.Invoke();
+    }
+
+    public void ApplyKnockback(float velocityX, float velocityY, float stunDuration)
+    {
+        if (currentState == State.dead || currentState == State.executionVulnerable || rb == null)
+            return;
+
+        CancelActiveAttack();
+        currentState = State.stun;
+        stateTimer = Mathf.Max(0f, stunDuration);
+        targetVelocity = Vector2.zero;
+
+        ResetAnim();
+        if (anim != null) anim.SetBool("isStunned", true);
+        rb.linearVelocity = new Vector2(velocityX, velocityY);
+    }
+
+    private void TickStun(float dt)
+    {
+        stateTimer -= dt;
+        if (stateTimer <= 0f)
         {
-            // Maintain vertical gravity while steering horizontal velocity
-            targetVelocity.y = rb.linearVelocity.y;
-            rb.linearVelocity = targetVelocity;
+            ResetAnim();
+            currentState = State.chase;
         }
     }
 
-    // ==========================================
-    // MULTIPLAYER LOCK-ON & PERCEPTION
-    // ==========================================
+    #endregion
 
-    private void UpdateTargetLockOn()
+    #region Locomotion & Perception
+
+    [Header("Locomotion")]
+    public float walkSpeed = 3.0f;
+    public float chaseSpeed = 5.5f;
+    public float detectionRange = 8.0f;
+    public float attackRange = 2.0f;
+
+    [Header("Heavy Jumper & Flying")]
+    public Vector2 jumpForce = new Vector2(6.0f, 12.0f);
+    public float jumpCooldown = 3.0f;
+    public float hoverHeight = 3.5f;
+    public float swoopSpeed = 7.0f;
+
+    [Header("Raycast Anchors & Layers")]
+    public Transform groundRay;
+    public Transform frontRay;
+    public LayerMask groundLayer;
+    public LayerMask wallLayer;
+    public LayerMask playerLayer;
+
+    [Header("Target Memory")]
+    public Transform currentTarget;
+    public float targetMemoryDuration = 5.0f;
+    private float targetLostTimer;
+
+    private float WalkSpeed => presetConfig != null ? presetConfig.walkSpeed : walkSpeed;
+    private float ChaseSpeed => presetConfig != null ? presetConfig.chaseSpeed : chaseSpeed;
+    private float DetectionRange => presetConfig != null ? presetConfig.detectionRange : detectionRange;
+
+    private void UpdateTargetLockOn(float dt)
     {
         Vector2 eyePos = frontRay != null ? (Vector2)frontRay.position : (Vector2)transform.position + Vector2.up * 0.8f;
-        float facingDir = Mathf.Sign(tf.localScale.x);
+        float facingDir = Mathf.Sign(transform.localScale.x);
+        RaycastHit2D hit = Physics2D.Raycast(eyePos, Vector2.right * facingDir, DetectionRange, playerLayer | wallLayer);
 
-        // 1. Line-of-sight Raycast (blocked by walls!)
-        RaycastHit2D hit = Physics2D.Raycast(eyePos, Vector2.right * facingDir, detectionRange, playerLayer | wallLayer);
-
-        if (hit.collider != null)
+        if (hit.collider != null && ((1 << hit.collider.gameObject.layer) & wallLayer) == 0)
         {
-            // If the ray hits a wall first, player is behind cover and cannot be seen
-            if (((1 << hit.collider.gameObject.layer) & wallLayer) != 0)
+            if (currentTarget == null)
+                currentTarget = hit.transform;
+            else if (currentTarget != hit.transform)
             {
-                OnLostVisual();
-            }
-            // If the ray hits a player
-            else if (((1 << hit.collider.gameObject.layer) & playerLayer) != 0)
-            {
-                // Lock onto the FIRST player spotted (Multiplayer support)
-                if (currentTarget == null)
-                {
+                _attributes lockedAttr = currentTarget.GetComponentInParent<_attributes>();
+                if (lockedAttr != null && lockedAttr.CurrentHealth <= 0)
                     currentTarget = hit.transform;
-                }
-                else if (currentTarget != hit.transform)
-                {
-                    // If already locked on someone else, check if our locked target is dead
-                    _attributes lockedAttr = currentTarget.GetComponentInParent<_attributes>();
-                    if (lockedAttr != null && lockedAttr.CurrentHealth <= 0)
-                    {
-                        currentTarget = hit.transform; // Switch to live target
-                    }
-                }
-
-                // Reset memory timer while player is in sight
-                targetLostTimer = targetMemoryDuration;
             }
+            targetLostTimer = presetConfig != null ? presetConfig.targetMemoryDuration : targetMemoryDuration;
         }
-        else
+        else if (currentTarget != null)
         {
-            OnLostVisual();
+            targetLostTimer -= dt;
+            if (targetLostTimer <= 0f)
+                currentTarget = null;
         }
 
-        // Clean up target if dead
         if (currentTarget != null)
         {
             _attributes targetAttr = currentTarget.GetComponentInParent<_attributes>();
             if (targetAttr != null && targetAttr.CurrentHealth <= 0)
-            {
                 currentTarget = null;
-            }
-        }
-    }
-
-    private void OnLostVisual()
-    {
-        if (currentTarget != null)
-        {
-            targetLostTimer -= Time.deltaTime;
-            if (targetLostTimer <= 0f)
-            {
-                currentTarget = null; // Memory expired, return to patrol
-            }
         }
     }
 
@@ -316,17 +421,13 @@ public class EnemyBase : MonoBehaviour
     private bool PathBlockedByWall()
     {
         if (frontRay == null) return false;
-        return Physics2D.Raycast(frontRay.position, Vector2.right * Mathf.Sign(tf.localScale.x), 1.0f, wallLayer | groundLayer);
+        return Physics2D.Raycast(frontRay.position, Vector2.right * Mathf.Sign(transform.localScale.x), 1.0f, wallLayer | groundLayer);
     }
 
-    // ==========================================
-    // AI STATES
-    // ==========================================
-
-    private void TickIdle()
+    private void TickIdle(float dt)
     {
         targetVelocity = Vector2.zero;
-        stateTimer -= Time.deltaTime;
+        stateTimer -= dt;
 
         if (currentTarget != null)
         {
@@ -334,15 +435,17 @@ public class EnemyBase : MonoBehaviour
             return;
         }
 
+        if (EffectiveArchetype == EnemyArchetype.StationaryTurret)
+            return;
+
         if (stateTimer <= 0f)
         {
-            // Flip facing and resume patrol
-            tf.localScale = new Vector3(tf.localScale.x * -1f, tf.localScale.y, 1f);
+            transform.localScale = new Vector3(transform.localScale.x * -1f, transform.localScale.y, 1f);
             currentState = State.patrol;
         }
     }
 
-    private void TickPatrol()
+    private void TickPatrol(float dt)
     {
         if (currentTarget != null)
         {
@@ -350,7 +453,12 @@ public class EnemyBase : MonoBehaviour
             return;
         }
 
-        // Check for cliff edge or wall in path
+        if (EffectiveArchetype == EnemyArchetype.StationaryTurret)
+        {
+            currentState = State.idle;
+            return;
+        }
+
         if (!isFlying && (!HasLedgeAhead() || PathBlockedByWall()))
         {
             stateTimer = 2.0f;
@@ -359,314 +467,299 @@ public class EnemyBase : MonoBehaviour
             return;
         }
 
-        targetVelocity.x = walkSpeed * Mathf.Sign(tf.localScale.x);
+        targetVelocity.x = WalkSpeed * Mathf.Sign(transform.localScale.x);
     }
 
-    private void TickChase()
+    private void TickChase(float dt)
     {
         if (currentTarget == null)
         {
-            currentState = State.patrol;
+            currentState = EffectiveArchetype == EnemyArchetype.StationaryTurret ? State.idle : State.patrol;
             return;
         }
 
         float dirToTarget = Mathf.Sign(currentTarget.position.x - transform.position.x);
         float distToTarget = Vector2.Distance(transform.position, currentTarget.position);
 
-        // Turn towards target
         if (dirToTarget != 0f)
-            tf.localScale = new Vector3(dirToTarget, tf.localScale.y, 1f);
+            transform.localScale = new Vector3(dirToTarget, transform.localScale.y, 1f);
 
-        // Check for self-healing window
-        if (canHeal && ShouldHeal(distToTarget))
+        if (EffectiveCanHeal && ShouldHeal(distToTarget))
         {
             StartHealing();
             return;
         }
 
-        // Heavy Jumper Locomotion
-        if (preset == EnemyArchetype.HeavyJumper)
+        SteerTowardTarget(dt, dirToTarget);
+
+        if (distToTarget <= GetMaxAvailableAttackRange())
+            TryInitiateAttack(distToTarget);
+    }
+
+    private void SteerTowardTarget(float dt, float dirToTarget)
+    {
+        EnemyArchetype arch = EffectiveArchetype;
+        if (arch == EnemyArchetype.StationaryTurret)
         {
-            jumpTimer -= Time.deltaTime;
-            if (jumpTimer <= 0f && HasLedgeAhead())
+            targetVelocity = Vector2.zero;
+        }
+        else if (arch == EnemyArchetype.HeavyJumper)
+        {
+            Vector2 jf = presetConfig != null ? presetConfig.jumpForce : jumpForce;
+            float jcd = presetConfig != null ? presetConfig.jumpCooldown : jumpCooldown;
+            jumpTimer -= dt;
+            if (jumpTimer <= 0f && HasLedgeAhead() && rb != null)
             {
-                jumpTimer = jumpCooldown;
-                rb.linearVelocity = new Vector2(dirToTarget * jumpForce.x, jumpForce.y);
+                jumpTimer = jcd;
+                rb.linearVelocity = new Vector2(dirToTarget * jf.x, jf.y);
             }
         }
-        // Flying Locomotion
-        else if (isFlying)
+        else if (isFlying && rb != null)
         {
-            Vector2 hoverTarget = (Vector2)currentTarget.position + Vector2.up * hoverHeight;
-            targetVelocity = Vector2.MoveTowards(rb.linearVelocity, (hoverTarget - (Vector2)transform.position).normalized * chaseSpeed, 10f * Time.deltaTime);
+            float hh = presetConfig != null ? presetConfig.hoverHeight : hoverHeight;
+            Vector2 hoverTarget = (Vector2)currentTarget.position + Vector2.up * hh;
+            targetVelocity = Vector2.MoveTowards(rb.linearVelocity, (hoverTarget - (Vector2)transform.position).normalized * ChaseSpeed, 10f * dt);
         }
-        // Ground Patrol Locomotion
         else
         {
-            if (HasLedgeAhead())
-                targetVelocity.x = chaseSpeed * dirToTarget;
-            else
-                targetVelocity.x = 0f;
-        }
-
-        // If within attack range of ANY available attack, initiate combat
-        if (distToTarget <= GetMaxAvailableAttackRange())
-        {
-            TryInitiateAttack(distToTarget);
+            targetVelocity.x = HasLedgeAhead() ? ChaseSpeed * dirToTarget : 0f;
         }
     }
 
-    // ==========================================
-    // ATTACKS & SINGLE HITBOX INTEGRATION
-    // ==========================================
+    #endregion
+
+    #region Composable Attacks & Telegraph
+
+    [Header("Legacy Fallback Attacks (Used Only When No Attack Modules Attached)")]
+    public EnemyAttack activeHitbox;
+    public EnemyAttackData[] attacks = new EnemyAttackData[]
+    {
+        new EnemyAttackData()
+    };
+
+    private EnemyAttackPlan activePlan;
+    private EnemyAttackData activeLegacyAttack;
+    private bool usingModularAttack;
 
     private float GetMaxAvailableAttackRange()
     {
         float maxRange = attackRange;
-        foreach (EnemyAttackData atk in attacks)
+        if (attackModules != null && attackModules.Length > 0)
         {
-            if (atk.minPhaseRequired <= currentPhase && atk.attackRange > maxRange)
-                maxRange = atk.attackRange;
+            for (int i = 0; i < attackModules.Length; i++)
+                maxRange = Mathf.Max(maxRange, attackModules[i].GetMaxAttackRange(currentPhase));
+            return maxRange;
+        }
+
+        for (int i = 0; i < attacks.Length; i++)
+        {
+            if (attacks[i].minPhaseRequired <= currentPhase && attacks[i].attackRange > maxRange)
+                maxRange = attacks[i].attackRange;
         }
         return maxRange;
     }
 
     private void TryInitiateAttack(float distToTarget)
     {
-        // Pick an attack that is in range, ready, and unlocked for this phase
-        List<EnemyAttackData> validAttacks = new List<EnemyAttackData>();
-        foreach (EnemyAttackData atk in attacks)
+        if (attackModules != null && attackModules.Length > 0)
         {
+            for (int i = 0; i < attackModules.Length; i++)
+            {
+                if (attackModules[i].TrySelectAttack(this, currentTarget, distToTarget, currentPhase, out EnemyAttackPlan plan))
+                {
+                    BeginModularTelegraph(plan);
+                    return;
+                }
+            }
+            return;
+        }
+
+        TryInitiateLegacyAttack(distToTarget);
+    }
+
+    private void BeginModularTelegraph(in EnemyAttackPlan plan)
+    {
+        usingModularAttack = true;
+        activePlan = plan;
+        currentState = State.telegraph;
+        stateTimer = Mathf.Max(0f, plan.telegraphDuration);
+        targetVelocity = Vector2.zero;
+        forcedVelocityActive = false;
+
+        plan.module.OnTelegraphBegin(this, in plan);
+        OnTelegraphStarted?.Invoke(plan);
+    }
+
+    private void TryInitiateLegacyAttack(float distToTarget)
+    {
+        EnemyAttackData chosen = null;
+        for (int i = 0; i < attacks.Length; i++)
+        {
+            EnemyAttackData atk = attacks[i];
             if (atk.minPhaseRequired <= currentPhase
                 && distToTarget <= atk.attackRange
                 && Time.time >= atk.lastUsedTime + atk.cooldown)
             {
-                validAttacks.Add(atk);
+                chosen = atk;
+                break;
             }
         }
+        if (chosen == null) return;
 
-        if (validAttacks.Count == 0)
-            return;
-
-        EnemyAttackData chosen = validAttacks[Random.Range(0, validAttacks.Count)];
-        ExecuteAttack(chosen);
-    }
-
-    private void ExecuteAttack(EnemyAttackData atk)
-    {
-        currentState = State.attack;
-        stateTimer = atk.cooldown * 0.5f;
-        atk.lastUsedTime = Time.time;
-
+        usingModularAttack = false;
+        activeLegacyAttack = chosen;
+        currentState = State.telegraph;
+        stateTimer = Mathf.Max(0f, chosen.telegraphDuration);
         targetVelocity = Vector2.zero;
-
-        // Configure the single child hitbox with this specific attack's parameters!
-        if (activeHitbox != null)
+        OnTelegraphStarted?.Invoke(new EnemyAttackPlan
         {
-            activeHitbox.SetAttackStats(atk.damage, atk.knockbackX, atk.knockbackY, atk.parrySelfDamage);
-        }
-
-        // Fire animator trigger. In Unity animation clip, user keyframes hitbox collider on/off.
-        ResetAnim();
-        anim.SetTrigger(atk.animationTrigger);
+            animationTrigger = chosen.animationTrigger,
+            telegraphDuration = chosen.telegraphDuration,
+            isParryable = true
+        });
     }
 
-    private void TickAttack()
+    private void TickTelegraph(float dt)
     {
         targetVelocity.x = 0f;
-        stateTimer -= Time.deltaTime;
+        stateTimer -= dt;
+        if (stateTimer > 0f) return;
 
-        if (stateTimer <= 0f)
+        currentState = State.attack;
+        if (usingModularAttack && activePlan.module != null)
+        {
+            stateTimer = Mathf.Max(0.1f, activePlan.activeDuration);
+            activePlan.module.OnAttackExecute(this, currentTarget, in activePlan);
+        }
+        else if (activeLegacyAttack != null)
+        {
+            activeLegacyAttack.lastUsedTime = Time.time;
+            stateTimer = activeLegacyAttack.cooldown * 0.5f;
+            if (activeHitbox != null)
+                activeHitbox.BeginSwing(activeLegacyAttack.damage, activeLegacyAttack.knockbackX, activeLegacyAttack.knockbackY, activeLegacyAttack.parrySelfDamage);
+            ResetAnim();
+            TriggerAnimator(activeLegacyAttack.animationTrigger);
+        }
+        else
         {
             currentState = State.chase;
         }
     }
 
-    // ==========================================
-    // BOSS PHASES & HEALING
-    // ==========================================
+    private void TickAttack(float dt)
+    {
+        if (!forcedVelocityActive)
+            targetVelocity.x = 0f;
+
+        if (forcedVelocityActive && PathBlockedByWall())
+            targetVelocity.x = 0f;
+
+        stateTimer -= dt;
+        if (stateTimer <= 0f)
+        {
+            CancelActiveAttack();
+            currentState = State.chase;
+        }
+    }
+
+    private void CancelActiveAttack()
+    {
+        forcedVelocityActive = false;
+        if (usingModularAttack && activePlan.module != null)
+        {
+            activePlan.module.OnAttackCancelled(this);
+            activePlan = default;
+        }
+        usingModularAttack = false;
+        activeLegacyAttack = null;
+    }
+
+    #endregion
+
+    #region Boss Phases & Self-Healing
+
+    [Header("Boss Phases & Transitions")]
+    public int totalPhases = 1;
+    public int currentPhase = 1;
+    [Range(0.1f, 0.9f)] public float phase2HpThreshold = 0.5f;
+
+    [Header("Self-Healing (Optional)")]
+    public bool canHeal = false;
+    public int healAmount = 25;
+    public float healCooldown = 15.0f;
+    [Range(0.1f, 0.9f)] public float healHpThreshold = 0.35f;
+    private float lastHealTime = -100f;
+
+    private bool EffectiveCanHeal => presetConfig != null ? presetConfig.canHeal : canHeal;
 
     private void CheckPhaseProgression()
     {
-        // Boss Phase 2 Transition (triggers by HP threshold, deathblow is for final death!)
-        if (totalPhases > 1 && currentPhase == 1 && currentHealth <= maxHealth * phase2HpThreshold)
+        int phases = presetConfig != null ? presetConfig.totalPhases : totalPhases;
+        float threshold = presetConfig != null ? presetConfig.phase2HpThreshold : phase2HpThreshold;
+
+        if (phases > 1 && currentPhase == 1 && currentHealth > 0 && currentHealth <= MaxHealth * threshold)
         {
+            CancelActiveAttack();
             currentPhase = 2;
             currentState = State.phaseTransition;
             stateTimer = 2.0f;
-
-            currentStun = maxStun; // Restore posture for phase 2
+            currentStun = MaxPosture;
             targetVelocity = Vector2.zero;
 
             ResetAnim();
-            anim.SetTrigger("PhaseTransition");
+            TriggerAnimator("PhaseTransition");
+            OnPhaseChanged?.Invoke(currentPhase);
         }
     }
 
-    private void TickPhaseTransition()
+    private void TickPhaseTransition(float dt)
     {
         targetVelocity = Vector2.zero;
-        stateTimer -= Time.deltaTime;
-
+        stateTimer -= dt;
         if (stateTimer <= 0f)
-        {
             currentState = State.chase;
-        }
     }
 
     private bool ShouldHeal(float distToTarget)
     {
-        return currentHealth <= maxHealth * healHpThreshold
-            && Time.time >= lastHealTime + healCooldown
+        float hpThresh = presetConfig != null ? presetConfig.healHpThreshold : healHpThreshold;
+        float cd = presetConfig != null ? presetConfig.healCooldown : healCooldown;
+
+        return currentHealth <= MaxHealth * hpThresh
+            && Time.time >= lastHealTime + cd
             && distToTarget >= attackRange * 2f;
     }
 
     private void StartHealing()
     {
+        CancelActiveAttack();
         currentState = State.healing;
         stateTimer = 2.0f;
         lastHealTime = Time.time;
         targetVelocity = Vector2.zero;
 
         ResetAnim();
-        anim.SetTrigger("Heal");
+        TriggerAnimator("Heal");
     }
 
-    private void TickHealing()
+    private void TickHealing(float dt)
     {
         targetVelocity = Vector2.zero;
-        stateTimer -= Time.deltaTime;
-
+        stateTimer -= dt;
         if (stateTimer <= 0f)
         {
-            currentHealth = Mathf.Min(maxHealth, currentHealth + healAmount);
-            currentState = State.chase;
-        }
-    }
-
-    // ==========================================
-    // DAMAGE, POSTURE & DEATHBLOW
-    // ==========================================
-
-    public void TakeDamage(int amount)
-    {
-        if (amount <= 0 || currentState == State.dead)
-            return;
-
-        currentHealth = Mathf.Max(0, currentHealth - amount);
-
-        // If HP reaches 0 in the final phase, enter Deathblow vulnerable state!
-        if (currentHealth <= 0 && currentState != State.executionVulnerable)
-        {
-            OpenFinisherWindow(5.0f);
-        }
-    }
-
-    public void TakePostureDamage(int amount)
-    {
-        if (amount <= 0 || currentState == State.dead || currentState == State.executionVulnerable)
-            return;
-
-        currentStun = Mathf.Max(0, currentStun - amount);
-        lastStunTime = Time.time;
-        postureRemainder = 0f;
-
-        // Sekiro Posture Break -> enters Visceral Execution Vulnerable window!
-        if (currentStun <= 0)
-        {
-            OpenFinisherWindow(4.0f);
-        }
-    }
-
-    private void RecoverPosture()
-    {
-        if (currentStun >= maxStun || currentState == State.executionVulnerable
-            || currentState == State.dead || Time.time < lastStunTime + postureDelay)
-            return;
-
-        postureRemainder += postureRate * Time.deltaTime;
-        int recovered = Mathf.FloorToInt(postureRemainder);
-        if (recovered <= 0)
-            return;
-
-        currentStun = Mathf.Min(maxStun, currentStun + recovered);
-        postureRemainder -= recovered;
-
-        if (currentStun >= maxStun)
-            postureRemainder = 0f;
-    }
-
-    public void OpenFinisherWindow(float duration)
-    {
-        ResetAnim();
-        stateTimer = duration;
-        currentState = State.executionVulnerable;
-        anim.SetBool("isStunned", true);
-        targetVelocity = Vector2.zero;
-    }
-
-    private void TickExecutionVulnerable()
-    {
-        targetVelocity = Vector2.zero;
-        stateTimer -= Time.deltaTime;
-
-        if (stateTimer <= 0f)
-        {
-            // If player didn't execute in time, recover some posture and resume fight
-            currentStun = maxStun / 2;
-            ResetAnim();
-            currentState = State.chase;
-        }
-    }
-
-    /// <summary>
-    /// Triggered by Player ActionState.TryFinisher() for the cinematic lethal execution.
-    /// </summary>
-    public void ExecuteFinisher(int fatalDamage)
-    {
-        if (currentState != State.executionVulnerable)
-            return;
-
-        currentHealth = 0;
-        currentStun = 0;
-        ResetAnim();
-        currentState = State.dead;
-        anim.SetBool("isDead", true);
-
-        // Turn off colliders so body doesn't block player
-        Collider2D col = GetComponent<Collider2D>();
-        if (col != null) col.enabled = false;
-        if (activeHitbox != null) activeHitbox.gameObject.SetActive(false);
-    }
-
-    public void ApplyKnockback(float velocityX, float velocityY, float stunDuration)
-    {
-        if (currentState == State.dead || currentState == State.executionVulnerable || rb == null)
-            return;
-
-        currentState = State.stun;
-        stateTimer = Mathf.Max(0f, stunDuration);
-        targetVelocity = Vector2.zero;
-
-        ResetAnim();
-        anim.SetBool("isStunned", true);
-
-        rb.linearVelocity = new Vector2(velocityX, velocityY);
-    }
-
-    private void TickStun()
-    {
-        stateTimer -= Time.deltaTime;
-        if (stateTimer <= 0f)
-        {
-            ResetAnim();
+            int amt = presetConfig != null ? presetConfig.healAmount : healAmount;
+            currentHealth = Mathf.Min(MaxHealth, currentHealth + amt);
             currentState = State.chase;
         }
     }
 
     private void ResetAnim()
     {
+        if (anim == null) return;
         anim.SetBool("isStunned", false);
         anim.SetBool("isDead", false);
     }
+
+    #endregion
 }

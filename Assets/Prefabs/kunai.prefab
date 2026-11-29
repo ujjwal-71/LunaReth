@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 2960161452200217586}
   - component: {fileID: 43539237135186586}
   - component: {fileID: -1343501781958034598}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: kunai
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -106,12 +106,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a6dda25fe390174ea86b76ffc7e3b93, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  speed: 50
-  despawnTime: 4
+  speed: 80
+  despawnTime: 36.1
   stickableLayers:
     serializedVersion: 2
     m_Bits: 584
-  gravityScale: 3
+  gravityScale: 5
 --- !u!50 &43539237135186586
 Rigidbody2D:
   serializedVersion: 5
@@ -173,7 +173,7 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: -0.26442844, y: 0}
+  m_Offset: {x: -0.0980711, y: 0.013352394}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -183,5 +183,5 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 1.4871432, y: 0.78}
+  m_Size: {x: 0.64294624, y: 0.10791588}
   m_EdgeRadius: 0

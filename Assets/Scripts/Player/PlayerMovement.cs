@@ -9,399 +9,504 @@ public enum MovementStates
     WallStuck
 }
 
+/// <summary>
+/// Hollow Knight-style 2D platformer movement under MasterState physics authority.
+/// Layout: Shared Components & Core Loops on top, followed by feature-grouped sections
+/// where each feature's variables sit directly above the helpers that use them.
+/// </summary>
 public class Movement : MonoBehaviour
 {
-    [Header("Collision Layers & Detection")]
-    public Transform legs;
-    public LayerMask ground;
-    public LayerMask wall;
+    #region Shared Components & Core Loops
 
-    [Header("Locomotion")]
-    public float walkSpeed = 8.5f;
-
-    [Header("Jump Settings")]
-    [Tooltip("Upward speed applied while jumping.")]
-    public float jumpForce = 16f;
-    [Tooltip("Maximum duration (in seconds) the player can hold jump to sustain upward lift.")]
-    public float jumpHoldDuration = 0.2f;
-    [Tooltip("Normal gravity scale while ascending with jump held.")]
-    public float defaultGravity = 5.5f;
-    [Tooltip("Heavy gravity scale applied when falling or when jump button is released.")]
-    public float fallGravity = 8.0f;
-    [Tooltip("Grace period (in seconds) allowing jump input just after stepping off a platform ledge.")]
-    public float coyoteTime = 0.15f;
-    [Tooltip("Input buffer window (in seconds) to queue jump input slightly before touching the ground.")]
-    public float jumpBufferTime = 0.15f;
-
-    [Header("Wall Cling & Wall Jump (Silksong)")]
-    [Tooltip("How long (in seconds) the player stays stuck on the wall before falling off.")]
-    public float wallStuckDuration = 3f;
-    [Tooltip("Cooldown delay (in seconds) after falling off a wall before the player can stick to a wall again. Resets immediately upon landing on ground.")]
-    public float wallReStickCooldown = 0.6f;
-    public Vector2 wallJumpForce = new Vector2(12f, 16f);
-
-    // ==========================================
-    // Internal Constants
-    // ==========================================
-    private const float wallJumpLockoutDuration = 0.14f;
-    private const float terminalVelocity = -30f;
-
-    private MovementStates currentMovementState = MovementStates.Idle;
-    private float currentCoyoteTime;
-    private float currentJumpBuffer;
-    private float moveHorizontal;
-    private int playerDirection = 1;
-    private bool isWall;
-    private bool isGrounded;
-    private float wallJumpLockoutTime;
-    private Vector2 wallNormal = Vector2.zero;
-
-    // Jump holding state
-    private bool isHoldingJump = false;
-    private float currentJumpHoldTimer = 0f;
-
-    // Wall stick timer (Silksong)
-    private float wallStuckTimer = 0f;
-    private bool wasWallStuck = false;
-    private float nextWallStickTime = 0f;
-    private bool wasGrounded = false;
-
-    // VFX / Audio Events
-    public event System.Action OnGroundJump;
-    public event System.Action<Vector2> OnWallJump;
-    public event System.Action OnLand;
-    public event System.Action OnWallCling;
+    [Header("State (Read Only)")]
+    [SerializeField] private MovementStates currentMovementState = MovementStates.Idle;
 
     private Rigidbody2D playerBody;
     private Animator playerAnim;
     private Collider2D playerCol;
     private MasterState masterState;
-    private int animStateHash = -1;
+    private PlayerInputHandler playerInput;
 
-    private void Start()
+    private float baseGravityScale;
+    private bool masterStateWasLocked;
+
+    public bool IsGrounded => isGrounded;
+    public bool IsWallSliding => isWallSliding;
+    public float JumpVelocity => 2f * jumpHeight / timeToJumpApex;
+    public float CoyoteTimer => coyoteTimer;
+    public Vector2 WallNormal => wallNormal;
+
+    /// <summary>
+    /// Effective base gravity scale derived from jumpHeight and timeToJumpApex.
+    /// Works in both Edit Mode and Play Mode.
+    /// </summary>
+    public float BaseGravityScale
     {
-        playerAnim = GetComponent<Animator>();
+        get
+        {
+            if (baseGravityScale > 0.001f)
+                return baseGravityScale;
+            float g = Mathf.Abs(Physics2D.gravity.y);
+            float desiredGravity = 2f * jumpHeight / (timeToJumpApex * timeToJumpApex);
+            return g > 0.001f ? desiredGravity / g : 0f;
+        }
+    }
+
+    public event System.Action OnGroundJump;
+    public event System.Action<Vector2> OnWallJump;
+    public event System.Action OnLand;
+    public event System.Action OnWallCling;
+
+    private void Awake()
+    {
         playerBody = GetComponent<Rigidbody2D>();
+        playerAnim = GetComponent<Animator>();
         playerCol = GetComponent<Collider2D>();
         masterState = GetComponent<MasterState>();
-        currentMovementState = MovementStates.Idle;
+        playerInput = GetComponent<PlayerInputHandler>();
+
+        float gravity = Mathf.Abs(Physics2D.gravity.y);
+        float desiredGravity = 2f * jumpHeight / (timeToJumpApex * timeToJumpApex);
+        baseGravityScale = gravity > 0.001f ? desiredGravity / gravity : 0f;
+        playerBody.gravityScale = baseGravityScale;
     }
 
     private void Update()
     {
-        CheckSurroundings();
-        UpdateTimers();
-        HandleJumpInput();
-        HandleHorizontalInput();
+        moveHorizontal = playerInput != null ? playerInput.Horizontal : 0f;
+
+        if (HandleMasterStateTransitions())
+        {
+            UpdateAnimations();
+            return;
+        }
+
+        ReadJumpInputsAndTimers();
+        UpdateFacing();
         ResolveMovementState();
         UpdateAnimations();
     }
 
     private void FixedUpdate()
     {
-        // When MasterState owns physics (Dashing, KnockedBack, Stunned, Dead), don't interfere
         if (masterState != null && masterState.CurrentState != MasterStateType.Free)
             return;
 
-        CheckCornerCorrection();
-        ApplyPhysics();
+        CheckSurroundings();
+        UpdateWallSlideState();
+        TryConsumeBufferedJump();
+        ApplyQueuedJumpRelease();
+        ApplyHorizontalMotion();
+        ApplyVerticalMotion();
     }
+
+    private bool HandleMasterStateTransitions()
+    {
+        bool isLocked = masterState != null && masterState.CurrentState != MasterStateType.Free;
+        if (isLocked)
+        {
+            if (!masterStateWasLocked)
+            {
+                masterStateWasLocked = true;
+                ResetTransientMovementState();
+            }
+            return true;
+        }
+
+        if (masterStateWasLocked)
+        {
+            masterStateWasLocked = false;
+            ResetTransientMovementState();
+            isGrounded = false;
+            wasGrounded = true; // Prevent duplicate OnLand emit on dash/knockback exit.
+        }
+        return false;
+    }
+
+    private void ResetTransientMovementState()
+    {
+        jumpBufferTimer = 0f;
+        coyoteTimer = 0f;
+        jumpReleaseQueued = false;
+        jumpCutApplied = false;
+        isWallSliding = false;
+        isWall = false;
+        wallNormal = Vector2.zero;
+        wallSide = 0;
+        wallJumpControlLockUntil = 0f;
+        nextWallAllowedTime = Time.time + 0.05f;
+        animStateHash = -1;
+    }
+
+    #endregion
+
+    #region Environment Detection (Ground & Wall)
+
+    [Header("Visuals & Raycast Checks")]
+    [Tooltip("Visual dust position only. Physics checks use the player collider bounds.")]
+    public Transform legs;
+    public LayerMask ground;
+    public LayerMask wall;
+    [Min(0.02f)] public float groundCheckDistance = 0.12f;
+    [Min(0.02f)] public float wallCheckDistance = 0.14f;
+
+    private const float GroundNormalMinimum = 0.55f;
+    private const float WallHorizontalNormalMinimum = 0.8f;
+    private const float WallVerticalNormalMaximum = 0.35f;
+
+    private bool isGrounded;
+    private bool wasGrounded;
+    private bool isWall;
+    private Vector2 wallNormal;
+    private int wallSide;
 
     private void CheckSurroundings()
     {
-        // Ground Check
-        Vector2 groundOrigin = legs != null ? (Vector2)legs.position : (Vector2)transform.position;
-        isGrounded = Physics2D.OverlapCircle(groundOrigin, 0.4f, ground);
+        isGrounded = CheckGroundWithDownwardRays();
+        CheckWallWithVerticalNormalFilter();
 
-        if (!wasGrounded && isGrounded && playerBody.linearVelocity.y <= 0.1f)
-        {
-            OnLand?.Invoke();
-        }
-        wasGrounded = isGrounded;
-
-        // Wall Check from body center
-        Vector2 bodyCenter = playerCol != null ? (Vector2)playerCol.bounds.center : (Vector2)transform.position + Vector2.up * 0.8f;
-        float checkDist = playerCol != null ? (playerCol.bounds.extents.x + 0.18f) : 0.55f;
-
-        RaycastHit2D hit = Physics2D.Raycast(bodyCenter, Vector2.right * playerDirection, checkDist, wall);
-        if (hit.collider != null)
-        {
-            isWall = true;
-            wallNormal = hit.normal;
-        }
-        else
-        {
-            isWall = false;
-            wallNormal = Vector2.zero;
-        }
-    }
-
-    private void UpdateTimers()
-    {
         if (isGrounded)
         {
-            currentCoyoteTime = coyoteTime;
-            isHoldingJump = false;
-        }
-        else
-        {
-            currentCoyoteTime -= Time.deltaTime;
+            coyoteTimer = coyoteTime;
+            nextWallAllowedTime = 0f;
+            jumpCutApplied = false;
         }
 
-        if (Input.GetButtonDown("Jump"))
-            currentJumpBuffer = jumpBufferTime;
-        else
-            currentJumpBuffer -= Time.deltaTime;
+        if (!wasGrounded && isGrounded && playerBody.linearVelocity.y <= 0.1f)
+            OnLand?.Invoke();
+
+        wasGrounded = isGrounded;
     }
 
-    /// <summary>
-    /// Hold jump: sustained upward force for jumpHoldDuration.
-    /// Release jump: immediately cuts Y force to 0 and snaps gravity to heavy.
-    /// </summary>
-    private void HandleJumpInput()
+    private bool CheckGroundWithDownwardRays()
     {
-        // During non-Free master states, block jump but still allow wall jump (wall jump sets its own state)
-        if (masterState != null && masterState.CurrentState != MasterStateType.Free)
+        if (playerCol == null)
+            return false;
+
+        Bounds bounds = playerCol.bounds;
+        float rayLength = groundCheckDistance + 0.08f;
+        float originY = bounds.min.y + 0.05f;
+        float horizontalOffset = bounds.extents.x * 0.75f;
+
+        for (int i = 0; i < 3; i++)
         {
-            isHoldingJump = false;
+            float offsetX = (i - 1) * horizontalOffset;
+            Vector2 origin = new Vector2(bounds.center.x + offsetX, originY);
+            RaycastHit2D hit = Physics2D.Raycast(origin, Vector2.down, rayLength, ground);
+            if (hit.collider != null && hit.normal.y >= GroundNormalMinimum)
+                return true;
+        }
+        return false;
+    }
+
+    private void CheckWallWithVerticalNormalFilter()
+    {
+        isWall = false;
+        wallNormal = Vector2.zero;
+        wallSide = 0;
+        if (playerCol == null)
+            return;
+
+        Bounds bounds = playerCol.bounds;
+        Vector2 direction = Vector2.right * playerDirection;
+        float rayLength = bounds.extents.x + wallCheckDistance;
+
+        for (int i = 0; i < 2; i++)
+        {
+            float verticalOffset = (i == 0 ? -0.5f : 0.5f) * bounds.extents.y;
+            Vector2 origin = new Vector2(bounds.center.x, bounds.center.y + verticalOffset);
+            RaycastHit2D hit = Physics2D.Raycast(origin, direction, rayLength, wall);
+            if (hit.collider == null)
+                continue;
+
+            // Floors, ceilings, and corner seams are not walls.
+            if (Mathf.Abs(hit.normal.x) < WallHorizontalNormalMinimum ||
+                Mathf.Abs(hit.normal.y) > WallVerticalNormalMaximum)
+                continue;
+
+            isWall = true;
+            wallNormal = hit.normal;
+            wallSide = hit.normal.x > 0f ? -1 : 1;
             return;
         }
+    }
 
-        // Also block if mid-attack on ground (but allow air attacks + jump)
-        bool isActing = masterState != null && !masterState.CanMove;
+    #endregion
 
-        // 1. Initiate Jump
-        if (currentJumpBuffer > 0f)
-        {
-            if (currentMovementState == MovementStates.WallStuck)
-            {
-                ExecuteWallJump();
-            }
-            else if (currentCoyoteTime > 0f && !isActing)
-            {
-                ExecuteGroundJump();
-            }
-        }
+    #region Horizontal Locomotion & Facing
 
-        // 2. While holding Jump, sustain upward force until timer expires
-        if (Input.GetButton("Jump") && isHoldingJump)
-        {
-            currentJumpHoldTimer -= Time.deltaTime;
-            if (currentJumpHoldTimer > 0f)
-            {
-                playerBody.linearVelocity = new Vector2(playerBody.linearVelocity.x, jumpForce);
-            }
-            else
-            {
-                isHoldingJump = false;
-            }
-        }
+    [Header("Horizontal Locomotion")]
+    public float walkSpeed = 8.5f;
+    public float groundAcceleration = 120f;
+    public float groundDeceleration = 100f;
+    public float airAcceleration = 90f;
 
-        // 3. When player releases jump button, immediately cut Y velocity to 0
-        if (Input.GetButtonUp("Jump"))
-        {
-            isHoldingJump = false;
-            if (playerBody.linearVelocity.y > 0f)
-            {
-                playerBody.linearVelocity = new Vector2(playerBody.linearVelocity.x, 0f);
-            }
-        }
+    private float moveHorizontal;
+    private int playerDirection = 1;
+
+    private void UpdateFacing()
+    {
+        if (Time.time < wallJumpControlLockUntil || isWallSliding)
+            return;
+
+        if (moveHorizontal > 0.05f)
+            SetFacing(1);
+        else if (moveHorizontal < -0.05f)
+            SetFacing(-1);
+    }
+
+    private void SetFacing(int direction)
+    {
+        if (direction == 0)
+            return;
+
+        playerDirection = direction > 0 ? 1 : -1;
+        Vector3 scale = transform.localScale;
+        scale.x = Mathf.Abs(scale.x) * playerDirection;
+        transform.localScale = scale;
+    }
+
+    private void ApplyHorizontalMotion()
+    {
+        Vector2 velocity = playerBody.linearVelocity;
+        bool actionLocked = masterState != null && !masterState.CanMove;
+        float targetSpeed;
+
+        if (actionLocked)
+            targetSpeed = isGrounded ? 0f : velocity.x;
+        else if (Time.time < wallJumpControlLockUntil)
+            targetSpeed = velocity.x;
+        else
+            targetSpeed = moveHorizontal * walkSpeed;
+
+        float acceleration = isGrounded
+            ? (Mathf.Abs(targetSpeed) > 0.01f ? groundAcceleration : groundDeceleration)
+            : airAcceleration;
+
+        velocity.x = Mathf.MoveTowards(velocity.x, targetSpeed, acceleration * Time.fixedDeltaTime);
+
+        if (isWallSliding)
+            velocity.x = 0f;
+
+        playerBody.linearVelocity = velocity;
+    }
+
+    #endregion
+
+    #region Hollow Knight Jump & Vertical Motion
+
+    [Header("Hollow Knight Jump")]
+    [Tooltip("Full-held jump height in world units. Initial velocity and gravity are derived from this and timeToJumpApex.")]
+    [Min(0.25f)] public float jumpHeight = 4.5f;
+    [Tooltip("Time to reach the apex when Jump is held.")]
+    [Min(0.1f)] public float timeToJumpApex = 0.4f;
+    [Tooltip("Upward velocity retained when Jump is released early.")]
+    [Range(0.05f, 1f)] public float jumpCutVelocityMultiplier = 0.35f;
+    [Tooltip("Extra gravity after an early jump release, producing a short hop.")]
+    [Min(1f)] public float jumpCutGravityMultiplier = 2.2f;
+    [Tooltip("Gravity multiplier while falling normally.")]
+    [Min(1f)] public float fallGravityMultiplier = 1.7f;
+    [Tooltip("Reduced gravity near the apex for control without an indefinite hover.")]
+    [Range(0.25f, 1f)] public float apexGravityMultiplier = 0.75f;
+    [Min(0.1f)] public float apexVelocityThreshold = 1.5f;
+    [Min(1f)] public float maxFallSpeed = 30f;
+    [Min(0f)] public float coyoteTime = 0.12f;
+    [Min(0f)] public float jumpBufferTime = 0.12f;
+
+    private bool jumpCutApplied;
+    private bool jumpReleaseQueued;
+    private float coyoteTimer;
+    private float jumpBufferTimer;
+
+    private void ReadJumpInputsAndTimers()
+    {
+        // Freeze decay during HitPause (Time.timeScale near 0) so buffered jumps are never eaten.
+        float dt = Time.timeScale > 0.25f ? Time.deltaTime : 0f;
+
+        coyoteTimer = isGrounded
+            ? coyoteTime
+            : Mathf.Max(0f, coyoteTimer - dt);
+
+        if (playerInput != null && playerInput.JumpPressed)
+            jumpBufferTimer = jumpBufferTime;
+        else
+            jumpBufferTimer = Mathf.Max(0f, jumpBufferTimer - dt);
+
+        if (playerInput != null && playerInput.JumpReleased)
+            jumpReleaseQueued = true;
+    }
+
+    private void TryConsumeBufferedJump()
+    {
+        if (jumpBufferTimer <= 0f || (masterState != null && !masterState.CanMove))
+            return;
+
+        if (isWallSliding)
+            ExecuteWallJump();
+        else if (coyoteTimer > 0f)
+            ExecuteGroundJump();
     }
 
     private void ExecuteGroundJump()
     {
-        currentJumpBuffer = 0f;
-        currentCoyoteTime = 0f;
-        isHoldingJump = true;
-        currentJumpHoldTimer = jumpHoldDuration;
+        jumpBufferTimer = 0f;
+        coyoteTimer = 0f;
+        jumpCutApplied = false;
+        isGrounded = false;
+        isWallSliding = false;
 
-        playerBody.linearVelocity = new Vector2(playerBody.linearVelocity.x, jumpForce);
+        Vector2 velocity = playerBody.linearVelocity;
+        velocity.y = JumpVelocity;
+        playerBody.linearVelocity = velocity;
+
         currentMovementState = MovementStates.Jumping;
         OnGroundJump?.Invoke();
     }
 
+    private void ApplyQueuedJumpRelease()
+    {
+        if (!jumpReleaseQueued)
+            return;
+
+        jumpReleaseQueued = false;
+        if (jumpCutApplied || isGrounded || isWallSliding)
+            return;
+
+        Vector2 velocity = playerBody.linearVelocity;
+        if (velocity.y > 0f)
+        {
+            velocity.y *= jumpCutVelocityMultiplier;
+            playerBody.linearVelocity = velocity;
+            jumpCutApplied = true;
+        }
+    }
+
+    private void ApplyVerticalMotion()
+    {
+        Vector2 velocity = playerBody.linearVelocity;
+
+        if (isGrounded && velocity.y <= 0f)
+        {
+            velocity.y = 0f;
+            playerBody.gravityScale = baseGravityScale;
+        }
+        else if (isWallSliding)
+        {
+            // Controlled slide, never a zero-velocity wall freeze.
+            playerBody.gravityScale = 0f;
+            velocity.y = Mathf.MoveTowards(
+                velocity.y,
+                -wallSlideSpeed,
+                wallSlideAcceleration * Time.fixedDeltaTime);
+        }
+        else
+        {
+            float gravityMultiplier = 1f;
+            if (velocity.y > 0f && jumpCutApplied)
+                gravityMultiplier = jumpCutGravityMultiplier;
+            else if (Mathf.Abs(velocity.y) <= apexVelocityThreshold)
+                gravityMultiplier = apexGravityMultiplier;
+            else if (velocity.y < 0f)
+                gravityMultiplier = fallGravityMultiplier;
+
+            playerBody.gravityScale = baseGravityScale * gravityMultiplier;
+        }
+
+        // Only downward speed is capped. No collision code can add upward velocity.
+        velocity.y = Mathf.Max(velocity.y, -maxFallSpeed);
+        playerBody.linearVelocity = velocity;
+    }
+
+    #endregion
+
+    #region Wall Slide & Wall Jump
+
+    [Header("Wall Slide & Wall Jump")]
+    [Tooltip("Downward slide speed. There is no frozen wall-stick state.")]
+    [Min(0f)] public float wallSlideSpeed = 2f;
+    public float wallSlideAcceleration = 30f;
+    public Vector2 wallJumpForce = new Vector2(11f, 20f);
+    [Min(0.05f)] public float wallJumpControlLock = 0.14f;
+    [Min(0.05f)] public float wallReStickCooldown = 0.18f;
+
+    private bool isWallSliding;
+    private float wallJumpControlLockUntil;
+    private float nextWallAllowedTime;
+
+    private void UpdateWallSlideState()
+    {
+        bool wasSliding = isWallSliding;
+        isWallSliding = isWall && !isGrounded &&
+                        playerBody.linearVelocity.y <= 0.5f &&
+                        Time.time >= nextWallAllowedTime;
+
+        if (isWallSliding)
+        {
+            SetFacing(wallSide);
+            if (!wasSliding)
+                OnWallCling?.Invoke();
+        }
+    }
+
     private void ExecuteWallJump()
     {
-        currentJumpBuffer = 0f;
-        currentCoyoteTime = 0f;
-        isHoldingJump = true;
-        currentJumpHoldTimer = jumpHoldDuration * 0.75f;
+        jumpBufferTimer = 0f;
+        coyoteTimer = 0f;
+        jumpCutApplied = false;
+        isGrounded = false;
+        isWallSliding = false;
 
-        // Launch away from wall (Hollow Knight outward kick)
-        float launchDirX = wallNormal.x != 0f ? Mathf.Sign(wallNormal.x) : -playerDirection;
-        playerBody.linearVelocity = new Vector2(launchDirX * wallJumpForce.x, wallJumpForce.y);
+        float launchDirection = Mathf.Abs(wallNormal.x) > 0.01f
+            ? Mathf.Sign(wallNormal.x)
+            : -playerDirection;
 
-        playerDirection = (int)launchDirX;
-        transform.localScale = new Vector3(playerDirection, 1, 1);
-        moveHorizontal = playerDirection;
+        playerBody.linearVelocity = new Vector2(
+            launchDirection * wallJumpForce.x,
+            wallJumpForce.y);
 
-        // Reset wall stick timer so player can re-stick after falling back
-        wallStuckTimer = 0f;
-        wasWallStuck = false;
-        nextWallStickTime = Time.time + wallJumpLockoutDuration;
-
-        wallJumpLockoutTime = Time.time + wallJumpLockoutDuration;
+        SetFacing(launchDirection > 0f ? 1 : -1);
+        wallJumpControlLockUntil = Time.time + wallJumpControlLock;
+        nextWallAllowedTime = Time.time + wallReStickCooldown;
         currentMovementState = MovementStates.Jumping;
         OnWallJump?.Invoke(wallNormal);
     }
 
-    private void HandleHorizontalInput()
-    {
-        // During wall stuck, ignore horizontal input (player is frozen on wall)
-        if (currentMovementState == MovementStates.WallStuck)
-        {
-            moveHorizontal = 0f;
-            return;
-        }
+    #endregion
 
-        if (Time.time >= wallJumpLockoutTime)
-        {
-            moveHorizontal = Input.GetAxisRaw("Horizontal");
+    #region Animations & Gizmos
 
-            if (Mathf.Abs(moveHorizontal) > 0.05f)
-            {
-                playerDirection = moveHorizontal < 0 ? -1 : 1;
-                transform.localScale = new Vector3(playerDirection, 1, 1);
-            }
-        }
-    }
+    private int animStateHash = -1;
 
     private void ResolveMovementState()
     {
-        // If master state is not Free, don't change movement state
-        if (masterState != null && masterState.CurrentState != MasterStateType.Free)
-            return;
-
-        // 1. Wall Stick Check (Silksong style: freeze on wall, timer-based detach)
-        // Must respect nextWallStickTime cooldown so falling off doesn't instantly re-stick
-        if (isWall && !isGrounded && playerBody.linearVelocity.y <= 0.5f && Time.time >= nextWallStickTime)
-        {
-            if (currentMovementState != MovementStates.WallStuck)
-            {
-                // Entering wall stick
-                if (!wasWallStuck)
-                {
-                    wallStuckTimer = wallStuckDuration;
-                    wasWallStuck = true;
-                    OnWallCling?.Invoke();
-                }
-
-                // Face toward the wall
-                if (wallNormal.x != 0f)
-                {
-                    playerDirection = wallNormal.x > 0f ? -1 : 1;
-                    transform.localScale = new Vector3(playerDirection, 1, 1);
-                }
-            }
-
-            // Count down the stuck timer
-            wallStuckTimer -= Time.deltaTime;
-
-            if (wallStuckTimer <= 0f)
-            {
-                // Timer expired: trigger re-stick cooldown so player falls smoothly
-                wasWallStuck = false;
-                playerBody.linearVelocity = new Vector2(-1 * playerDirection * 10 , 0);
-                nextWallStickTime = Time.time + wallReStickCooldown;
-                currentMovementState = MovementStates.Falling;
-                return;
-            }
-
+        if (isWallSliding)
             currentMovementState = MovementStates.WallStuck;
-            return;
-        }
-
-        // Reset wall stick tracking and cooldown when touching the ground
-        if (isGrounded)
-        {
-            wasWallStuck = false;
-            nextWallStickTime = 0f;
-        }
-        else if (!isWall)
-        {
-            wasWallStuck = false;
-        }
-
-        // 2. Grounded
-        if (isGrounded)
-        {
-            currentMovementState = Mathf.Abs(moveHorizontal) > 0.05f ? MovementStates.Walking : MovementStates.Idle;
-            return;
-        }
-
-        // 3. In Air
-        if (playerBody.linearVelocity.y > 0.05f)
-            currentMovementState = MovementStates.Jumping;
+        else if (isGrounded)
+            currentMovementState = Mathf.Abs(moveHorizontal) > 0.05f
+                ? MovementStates.Walking
+                : MovementStates.Idle;
         else
-            currentMovementState = MovementStates.Falling;
-    }
-
-    private void ApplyPhysics()
-    {
-        Vector2 vel = playerBody.linearVelocity;
-
-        // Wall Stuck (Silksong): Completely frozen on wall, no sliding
-        if (currentMovementState == MovementStates.WallStuck)
-        {
-            playerBody.linearVelocity = Vector2.zero;
-            playerBody.gravityScale = 0f;
-            return;
-        }
-
-        // When mid-action: on ground, stop horizontal slide; in air, preserve momentum for fluid Sekiro air slashes
-        bool isActing = masterState != null && !masterState.CanMove;
-
-        float targetSpeedX;
-        if (isActing && isGrounded)
-        {
-            targetSpeedX = 0f;
-        }
-        else if (isActing && !isGrounded)
-        {
-            targetSpeedX = vel.x;
-        }
-        else if (Time.time >= wallJumpLockoutTime)
-        {
-            targetSpeedX = moveHorizontal * walkSpeed;
-        }
-        else
-        {
-            targetSpeedX = vel.x;
-        }
-
-        vel.x = isGrounded ? targetSpeedX : Mathf.MoveTowards(vel.x, targetSpeedX, 120f * Time.fixedDeltaTime);
-        vel.y = Mathf.Max(vel.y, terminalVelocity);
-        playerBody.linearVelocity = vel;
-
-        // Gravity rules:
-        // Default gravity (5.5) while ascending with jump held.
-        // Heavy gravity (8.0) when falling or when jump button is released.
-        if (isHoldingJump && vel.y > 0f)
-        {
-            playerBody.gravityScale = defaultGravity;
-        }
-        else
-        {
-            playerBody.gravityScale = fallGravity;
-        }
+            currentMovementState = playerBody.linearVelocity.y > 0.05f
+                ? MovementStates.Jumping
+                : MovementStates.Falling;
     }
 
     private void UpdateAnimations()
     {
-        if (playerAnim == null) return;
+        if (playerAnim == null)
+            return;
 
-        // Yield to MasterState (Dashing, Knockback, Stun, Death) or ActionState (Attacks, Guard)
-        bool isLockedOrActing = (masterState != null && masterState.CurrentState != MasterStateType.Free)
-                             || (masterState != null && !masterState.CanMove);
-
-        if (isLockedOrActing)
+        bool animationLocked = masterState != null &&
+            (masterState.CurrentState != MasterStateType.Free || !masterState.CanMove);
+        if (animationLocked)
         {
             animStateHash = -1;
             return;
         }
 
         int newHash = (int)currentMovementState;
-        if (newHash == animStateHash) return;
+        if (newHash == animStateHash)
+            return;
         animStateHash = newHash;
 
         playerAnim.SetBool("isRUNNING", currentMovementState == MovementStates.Walking);
@@ -410,41 +515,30 @@ public class Movement : MonoBehaviour
         playerAnim.SetBool("isWALLSTUCK", currentMovementState == MovementStates.WallStuck);
     }
 
-    private void CheckCornerCorrection()
+    private void OnDrawGizmosSelected()
     {
-        if (playerCol == null || currentMovementState == MovementStates.WallStuck) return;
+        if (playerCol == null)
+            playerCol = GetComponent<Collider2D>();
+        if (playerCol == null)
+            return;
 
-        Bounds b = playerCol.bounds;
-
-        // Head corner nudge
-        if (playerBody.linearVelocity.y > 0.1f)
+        Bounds bounds = playerCol.bounds;
+        float horizontalOffset = bounds.extents.x * 0.75f;
+        Gizmos.color = isGrounded ? Color.green : Color.red;
+        for (int i = 0; i < 3; i++)
         {
-            Vector2 center = new Vector2(b.center.x, b.max.y);
-            RaycastHit2D centerHit = Physics2D.Raycast(center, Vector2.up, 0.3f, ground);
-
-            if (centerHit.collider == null)
-            {
-                RaycastHit2D leftHit = Physics2D.Raycast(new Vector2(b.min.x + 0.05f, b.max.y), Vector2.up, 0.3f, ground);
-                RaycastHit2D rightHit = Physics2D.Raycast(new Vector2(b.max.x - 0.05f, b.max.y), Vector2.up, 0.3f, ground);
-
-                if (leftHit.collider != null && rightHit.collider == null)
-                    transform.position += Vector3.right * 0.05f;
-                else if (rightHit.collider != null && leftHit.collider == null)
-                    transform.position += Vector3.left * 0.05f;
-            }
+            Vector2 origin = new Vector2(bounds.center.x + (i - 1) * horizontalOffset, bounds.min.y + 0.05f);
+            Gizmos.DrawRay(origin, Vector2.down * (groundCheckDistance + 0.08f));
         }
-        // Foot step-up nudge
-        else if (playerBody.linearVelocity.y <= 0f && !isGrounded && Mathf.Abs(moveHorizontal) > 0.05f)
-        {
-            Vector2 forwardDir = new Vector2(playerDirection, 0f);
-            RaycastHit2D footHit = Physics2D.Raycast(new Vector2(b.center.x, b.min.y + 0.05f), forwardDir, b.extents.x + 0.2f, ground);
-            RaycastHit2D hipHit = Physics2D.Raycast(new Vector2(b.center.x, b.min.y + 0.35f), forwardDir, b.extents.x + 0.2f, ground);
 
-            if (footHit.collider != null && hipHit.collider == null)
-            {
-                transform.position += Vector3.up * 0.05f;
-                playerBody.linearVelocity = new Vector2(playerBody.linearVelocity.x, 0f);
-            }
+        Gizmos.color = isWall ? Color.cyan : Color.yellow;
+        for (int i = 0; i < 2; i++)
+        {
+            float verticalOffset = (i == 0 ? -0.5f : 0.5f) * bounds.extents.y;
+            Vector2 origin = new Vector2(bounds.center.x, bounds.center.y + verticalOffset);
+            Gizmos.DrawRay(origin, Vector2.right * playerDirection * (bounds.extents.x + wallCheckDistance));
         }
     }
+
+    #endregion
 }

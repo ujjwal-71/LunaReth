@@ -114,7 +114,7 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 384
-        width: 64
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -134,9 +134,9 @@ TextureImporter:
       name: DirtPalettes_1
       rect:
         serializedVersion: 2
-        x: 64
+        x: 128
         y: 384
-        width: 64
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -156,9 +156,9 @@ TextureImporter:
       name: DirtPalettes_2
       rect:
         serializedVersion: 2
-        x: 128
+        x: 256
         y: 384
-        width: 64
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -178,9 +178,9 @@ TextureImporter:
       name: DirtPalettes_3
       rect:
         serializedVersion: 2
-        x: 192
+        x: 384
         y: 384
-        width: 64
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -200,9 +200,9 @@ TextureImporter:
       name: DirtPalettes_4
       rect:
         serializedVersion: 2
-        x: 256
+        x: 512
         y: 384
-        width: 64
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -222,9 +222,9 @@ TextureImporter:
       name: DirtPalettes_5
       rect:
         serializedVersion: 2
-        x: 320
+        x: 640
         y: 384
-        width: 64
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -244,9 +244,9 @@ TextureImporter:
       name: DirtPalettes_6
       rect:
         serializedVersion: 2
-        x: 384
+        x: 768
         y: 384
-        width: 64
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -266,9 +266,9 @@ TextureImporter:
       name: DirtPalettes_7
       rect:
         serializedVersion: 2
-        x: 448
+        x: 896
         y: 384
-        width: 64
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -288,9 +288,9 @@ TextureImporter:
       name: DirtPalettes_8
       rect:
         serializedVersion: 2
-        x: 512
+        x: 1024
         y: 384
-        width: 64
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -310,9 +310,9 @@ TextureImporter:
       name: DirtPalettes_9
       rect:
         serializedVersion: 2
-        x: 576
+        x: 1152
         y: 384
-        width: 64
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -332,9 +332,9 @@ TextureImporter:
       name: DirtPalettes_10
       rect:
         serializedVersion: 2
-        x: 640
+        x: 1280
         y: 384
-        width: 64
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -354,9 +354,9 @@ TextureImporter:
       name: DirtPalettes_11
       rect:
         serializedVersion: 2
-        x: 704
+        x: 1408
         y: 384
-        width: 64
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -376,9 +376,9 @@ TextureImporter:
       name: DirtPalettes_12
       rect:
         serializedVersion: 2
-        x: 768
-        y: 384
-        width: 64
+        x: 0
+        y: 256
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -398,9 +398,9 @@ TextureImporter:
       name: DirtPalettes_13
       rect:
         serializedVersion: 2
-        x: 832
-        y: 384
-        width: 64
+        x: 128
+        y: 256
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -420,9 +420,9 @@ TextureImporter:
       name: DirtPalettes_14
       rect:
         serializedVersion: 2
-        x: 896
-        y: 384
-        width: 64
+        x: 256
+        y: 256
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -442,9 +442,9 @@ TextureImporter:
       name: DirtPalettes_15
       rect:
         serializedVersion: 2
-        x: 960
-        y: 384
-        width: 64
+        x: 384
+        y: 256
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -464,9 +464,9 @@ TextureImporter:
       name: DirtPalettes_16
       rect:
         serializedVersion: 2
-        x: 1024
-        y: 384
-        width: 64
+        x: 512
+        y: 256
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -486,9 +486,9 @@ TextureImporter:
       name: DirtPalettes_17
       rect:
         serializedVersion: 2
-        x: 1088
-        y: 384
-        width: 64
+        x: 640
+        y: 256
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -508,9 +508,9 @@ TextureImporter:
       name: DirtPalettes_18
       rect:
         serializedVersion: 2
-        x: 1152
-        y: 384
-        width: 64
+        x: 768
+        y: 256
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -530,9 +530,9 @@ TextureImporter:
       name: DirtPalettes_19
       rect:
         serializedVersion: 2
-        x: 1216
-        y: 384
-        width: 64
+        x: 896
+        y: 256
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -552,9 +552,9 @@ TextureImporter:
       name: DirtPalettes_20
       rect:
         serializedVersion: 2
-        x: 1280
-        y: 384
-        width: 64
+        x: 1024
+        y: 256
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -574,9 +574,9 @@ TextureImporter:
       name: DirtPalettes_21
       rect:
         serializedVersion: 2
-        x: 1344
-        y: 384
-        width: 64
+        x: 1152
+        y: 256
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -596,9 +596,9 @@ TextureImporter:
       name: DirtPalettes_22
       rect:
         serializedVersion: 2
-        x: 1408
-        y: 384
-        width: 64
+        x: 1280
+        y: 256
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -618,9 +618,9 @@ TextureImporter:
       name: DirtPalettes_23
       rect:
         serializedVersion: 2
-        x: 1472
-        y: 384
-        width: 64
+        x: 1408
+        y: 256
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -641,8 +641,8 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 256
-        width: 64
+        y: 128
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -662,9 +662,9 @@ TextureImporter:
       name: DirtPalettes_25
       rect:
         serializedVersion: 2
-        x: 64
-        y: 256
-        width: 64
+        x: 128
+        y: 128
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -684,9 +684,9 @@ TextureImporter:
       name: DirtPalettes_26
       rect:
         serializedVersion: 2
-        x: 128
-        y: 256
-        width: 64
+        x: 256
+        y: 128
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -706,9 +706,9 @@ TextureImporter:
       name: DirtPalettes_27
       rect:
         serializedVersion: 2
-        x: 192
-        y: 256
-        width: 64
+        x: 384
+        y: 128
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -728,9 +728,9 @@ TextureImporter:
       name: DirtPalettes_28
       rect:
         serializedVersion: 2
-        x: 256
-        y: 256
-        width: 64
+        x: 512
+        y: 128
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -750,9 +750,9 @@ TextureImporter:
       name: DirtPalettes_29
       rect:
         serializedVersion: 2
-        x: 320
-        y: 256
-        width: 64
+        x: 640
+        y: 128
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -772,9 +772,9 @@ TextureImporter:
       name: DirtPalettes_30
       rect:
         serializedVersion: 2
-        x: 384
-        y: 256
-        width: 64
+        x: 768
+        y: 128
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -794,9 +794,9 @@ TextureImporter:
       name: DirtPalettes_31
       rect:
         serializedVersion: 2
-        x: 448
-        y: 256
-        width: 64
+        x: 896
+        y: 128
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -816,9 +816,9 @@ TextureImporter:
       name: DirtPalettes_32
       rect:
         serializedVersion: 2
-        x: 512
-        y: 256
-        width: 64
+        x: 1024
+        y: 128
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -838,9 +838,9 @@ TextureImporter:
       name: DirtPalettes_33
       rect:
         serializedVersion: 2
-        x: 576
-        y: 256
-        width: 64
+        x: 1152
+        y: 128
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -860,9 +860,9 @@ TextureImporter:
       name: DirtPalettes_34
       rect:
         serializedVersion: 2
-        x: 640
-        y: 256
-        width: 64
+        x: 1280
+        y: 128
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -882,9 +882,9 @@ TextureImporter:
       name: DirtPalettes_35
       rect:
         serializedVersion: 2
-        x: 704
-        y: 256
-        width: 64
+        x: 1408
+        y: 128
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -904,9 +904,9 @@ TextureImporter:
       name: DirtPalettes_36
       rect:
         serializedVersion: 2
-        x: 768
-        y: 256
-        width: 64
+        x: 0
+        y: 0
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -926,9 +926,9 @@ TextureImporter:
       name: DirtPalettes_37
       rect:
         serializedVersion: 2
-        x: 832
-        y: 256
-        width: 64
+        x: 128
+        y: 0
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -948,9 +948,9 @@ TextureImporter:
       name: DirtPalettes_38
       rect:
         serializedVersion: 2
-        x: 896
-        y: 256
-        width: 64
+        x: 256
+        y: 0
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -970,9 +970,9 @@ TextureImporter:
       name: DirtPalettes_39
       rect:
         serializedVersion: 2
-        x: 960
-        y: 256
-        width: 64
+        x: 384
+        y: 0
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -992,9 +992,9 @@ TextureImporter:
       name: DirtPalettes_40
       rect:
         serializedVersion: 2
-        x: 1024
-        y: 256
-        width: 64
+        x: 512
+        y: 0
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -1014,9 +1014,9 @@ TextureImporter:
       name: DirtPalettes_41
       rect:
         serializedVersion: 2
-        x: 1088
-        y: 256
-        width: 64
+        x: 640
+        y: 0
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -1036,9 +1036,9 @@ TextureImporter:
       name: DirtPalettes_42
       rect:
         serializedVersion: 2
-        x: 1152
-        y: 256
-        width: 64
+        x: 768
+        y: 0
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -1058,9 +1058,9 @@ TextureImporter:
       name: DirtPalettes_43
       rect:
         serializedVersion: 2
-        x: 1216
-        y: 256
-        width: 64
+        x: 896
+        y: 0
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -1080,9 +1080,9 @@ TextureImporter:
       name: DirtPalettes_44
       rect:
         serializedVersion: 2
-        x: 1280
-        y: 256
-        width: 64
+        x: 1024
+        y: 0
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -1102,9 +1102,9 @@ TextureImporter:
       name: DirtPalettes_45
       rect:
         serializedVersion: 2
-        x: 1344
-        y: 256
-        width: 64
+        x: 1152
+        y: 0
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -1124,9 +1124,9 @@ TextureImporter:
       name: DirtPalettes_46
       rect:
         serializedVersion: 2
-        x: 1408
-        y: 256
-        width: 64
+        x: 1280
+        y: 0
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -1146,9 +1146,9 @@ TextureImporter:
       name: DirtPalettes_47
       rect:
         serializedVersion: 2
-        x: 1472
-        y: 256
-        width: 64
+        x: 1408
+        y: 0
+        width: 128
         height: 128
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -1160,1062 +1160,6 @@ TextureImporter:
       bones: []
       spriteID: f35b9e83349c90b41816cd4adf4833b2
       internalID: -331458432
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_48
-      rect:
-        serializedVersion: 2
-        x: 0
-        y: 128
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: dfcbd848d5b6bbc45b1a8b681f95010b
-      internalID: -1977476612
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_49
-      rect:
-        serializedVersion: 2
-        x: 64
-        y: 128
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: e8a8049df6c31714f96cf8e55d2eb08e
-      internalID: -1691014649
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_50
-      rect:
-        serializedVersion: 2
-        x: 128
-        y: 128
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 1185b93e941fc28488e1f3e3d97b4121
-      internalID: -1977776511
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_51
-      rect:
-        serializedVersion: 2
-        x: 192
-        y: 128
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 989b11eeaad4430479944e08c6fed26c
-      internalID: 1245192728
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_52
-      rect:
-        serializedVersion: 2
-        x: 256
-        y: 128
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: e71cb5c87d7a79148985d7c76f6a2078
-      internalID: -1090387241
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_53
-      rect:
-        serializedVersion: 2
-        x: 320
-        y: 128
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: e4467518d8d83414a9fd6c5285c08362
-      internalID: 1088336185
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_54
-      rect:
-        serializedVersion: 2
-        x: 384
-        y: 128
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 665a4f126a5e19549a037b55a0e2c019
-      internalID: 115132103
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_55
-      rect:
-        serializedVersion: 2
-        x: 448
-        y: 128
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: da1960454e5a1b94099b8a8736549418
-      internalID: 1342941414
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_56
-      rect:
-        serializedVersion: 2
-        x: 512
-        y: 128
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 98008c510348c6145a5d0fba7b5823f6
-      internalID: -2109976093
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_57
-      rect:
-        serializedVersion: 2
-        x: 576
-        y: 128
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 0bbce7b3ef51edc418d1ccede6ed8ccd
-      internalID: 438028581
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_58
-      rect:
-        serializedVersion: 2
-        x: 640
-        y: 128
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 8f0b6b29afb08204680c2f03eeaa9c34
-      internalID: 176420002
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_59
-      rect:
-        serializedVersion: 2
-        x: 704
-        y: 128
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: ea62c04cf6a9cc14395f15c533e44a5b
-      internalID: -1214557491
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_60
-      rect:
-        serializedVersion: 2
-        x: 768
-        y: 128
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 2f5e9ad2b3609b84280c3dff924f0969
-      internalID: 24407322
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_61
-      rect:
-        serializedVersion: 2
-        x: 832
-        y: 128
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: de3bdc1839c9cf94ea40ac5d12c00c27
-      internalID: 1526423789
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_62
-      rect:
-        serializedVersion: 2
-        x: 896
-        y: 128
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: e8c96b24df26e754fa72910616ce91ca
-      internalID: 1893285761
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_63
-      rect:
-        serializedVersion: 2
-        x: 960
-        y: 128
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: a367c516e41592d4f9f917a1c2f03894
-      internalID: 1577663579
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_64
-      rect:
-        serializedVersion: 2
-        x: 1024
-        y: 128
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 8d85cfa943656a349bd4f72f3d4f807b
-      internalID: 727467250
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_65
-      rect:
-        serializedVersion: 2
-        x: 1088
-        y: 128
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 330665b747bf5e04f8fa167e8f9db4cf
-      internalID: 110006160
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_66
-      rect:
-        serializedVersion: 2
-        x: 1152
-        y: 128
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: ec308f11f052e23408f9f2bd96012f0a
-      internalID: -1517796856
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_67
-      rect:
-        serializedVersion: 2
-        x: 1216
-        y: 128
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 097ee43aafc759a4cbad24203141d714
-      internalID: -1412512363
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_68
-      rect:
-        serializedVersion: 2
-        x: 1280
-        y: 128
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: bfe3f3f22305aaf4c8c1ec2ed0e31aa2
-      internalID: 557694188
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_69
-      rect:
-        serializedVersion: 2
-        x: 1344
-        y: 128
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 5f28e006bee6f15499b07ea14613b7eb
-      internalID: 1808598955
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_70
-      rect:
-        serializedVersion: 2
-        x: 1408
-        y: 128
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 09c33193bcaacc34daa83b4c074c0252
-      internalID: -1601436102
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_71
-      rect:
-        serializedVersion: 2
-        x: 1472
-        y: 128
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 13f963ae0c628d94e83d5e834b02028a
-      internalID: 1172218911
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_72
-      rect:
-        serializedVersion: 2
-        x: 0
-        y: 0
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: a8353d394307bb44587a1e9de784afde
-      internalID: -1048763903
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_73
-      rect:
-        serializedVersion: 2
-        x: 64
-        y: 0
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 47740a1260cc1264d9e56b892e707df8
-      internalID: 1972261849
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_74
-      rect:
-        serializedVersion: 2
-        x: 128
-        y: 0
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: e2e626490bf067548bd980f332dc4716
-      internalID: 108909629
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_75
-      rect:
-        serializedVersion: 2
-        x: 192
-        y: 0
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 9a96dac2d67de2b4583fbf25ff830c01
-      internalID: 551480454
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_76
-      rect:
-        serializedVersion: 2
-        x: 256
-        y: 0
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 1d74e2f0538d9914faa2003bb4c0432c
-      internalID: -1982098000
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_77
-      rect:
-        serializedVersion: 2
-        x: 320
-        y: 0
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 4f55d734eaccd18479500862f42d18d2
-      internalID: -1647905506
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_78
-      rect:
-        serializedVersion: 2
-        x: 384
-        y: 0
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 2ed54f8a9cb081d4cba04f5a5764a517
-      internalID: 1101207514
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_79
-      rect:
-        serializedVersion: 2
-        x: 448
-        y: 0
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: d854d05ec7440f64c869625c9206ac6e
-      internalID: -487275120
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_80
-      rect:
-        serializedVersion: 2
-        x: 512
-        y: 0
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: bd1418148591c5e4faa7f5e2f33ab0b8
-      internalID: 602731675
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_81
-      rect:
-        serializedVersion: 2
-        x: 576
-        y: 0
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 6fd10dba5a04678448fdd8b566741e27
-      internalID: 1200543929
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_82
-      rect:
-        serializedVersion: 2
-        x: 640
-        y: 0
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: c00b1cf0ead411d4192d34af1852f098
-      internalID: 363226718
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_83
-      rect:
-        serializedVersion: 2
-        x: 704
-        y: 0
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: dc6ec024c6065ac4790c278fb0fad8d8
-      internalID: -768119851
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_84
-      rect:
-        serializedVersion: 2
-        x: 768
-        y: 0
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 8e33f189887b98a4f953fcf469ab54b2
-      internalID: -1260545979
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_85
-      rect:
-        serializedVersion: 2
-        x: 832
-        y: 0
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 77336a4116ea9a14497792b4f715c4c4
-      internalID: 1095665537
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_86
-      rect:
-        serializedVersion: 2
-        x: 896
-        y: 0
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: aee7c094f39a8a544ac08d8d8f063b3c
-      internalID: 2050512641
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_87
-      rect:
-        serializedVersion: 2
-        x: 960
-        y: 0
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 6f2029bdc92303c4ebb5edf65a27f4e5
-      internalID: 1965961553
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_88
-      rect:
-        serializedVersion: 2
-        x: 1024
-        y: 0
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 748d138c41d594141880108282aa0508
-      internalID: 1639946482
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_89
-      rect:
-        serializedVersion: 2
-        x: 1088
-        y: 0
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 3498ff27e1afc0d44a80621b79057b26
-      internalID: -441143142
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_90
-      rect:
-        serializedVersion: 2
-        x: 1152
-        y: 0
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 7a662254dfb22a44dbbb916e46dc0acc
-      internalID: 136307379
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_91
-      rect:
-        serializedVersion: 2
-        x: 1216
-        y: 0
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: af7122342fb84824ab49cdfc825a3cb0
-      internalID: -798443878
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_92
-      rect:
-        serializedVersion: 2
-        x: 1280
-        y: 0
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 5b1194dca7857b64da3cd945a9ec8222
-      internalID: -585787040
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_93
-      rect:
-        serializedVersion: 2
-        x: 1344
-        y: 0
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 09aae0df54d68dc4cbbbe72ada1516d4
-      internalID: -1642327708
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_94
-      rect:
-        serializedVersion: 2
-        x: 1408
-        y: 0
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: ae3ab07d4297f914db3c5d0acca1064d
-      internalID: -653699237
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: DirtPalettes_95
-      rect:
-        serializedVersion: 2
-        x: 1472
-        y: 0
-        width: 64
-        height: 128
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: b069488bd1380cc44a0a22e2f261efff
-      internalID: 1339528665
       vertices: []
       indices: 
       edges: []
@@ -2234,7 +1178,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries:
       - key: SpriteEditor.SliceSettings
-        value: '{"sliceOnImport":false,"gridCellCount":{"x":24.0,"y":4.0},"gridSpriteSize":{"x":64.0,"y":128.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":2,"keepEmptyRects":false,"isAlternate":false}'
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":12.0,"y":4.0},"gridSpriteSize":{"x":128.0,"y":128.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":2,"keepEmptyRects":false,"isAlternate":false}'
     nameFileIdTable:
       DirtPalettes_0: -6030879811302069288
       DirtPalettes_1: -5779877121062003718
@@ -2279,59 +1223,11 @@ TextureImporter:
       DirtPalettes_45: 1333169917
       DirtPalettes_46: 1398174658
       DirtPalettes_47: -331458432
-      DirtPalettes_48: -1977476612
-      DirtPalettes_49: -1691014649
       DirtPalettes_5: -264982917
-      DirtPalettes_50: -1977776511
-      DirtPalettes_51: 1245192728
-      DirtPalettes_52: -1090387241
-      DirtPalettes_53: 1088336185
-      DirtPalettes_54: 115132103
-      DirtPalettes_55: 1342941414
-      DirtPalettes_56: -2109976093
-      DirtPalettes_57: 438028581
-      DirtPalettes_58: 176420002
-      DirtPalettes_59: -1214557491
       DirtPalettes_6: -633604542
-      DirtPalettes_60: 24407322
-      DirtPalettes_61: 1526423789
-      DirtPalettes_62: 1893285761
-      DirtPalettes_63: 1577663579
-      DirtPalettes_64: 727467250
-      DirtPalettes_65: 110006160
-      DirtPalettes_66: -1517796856
-      DirtPalettes_67: -1412512363
-      DirtPalettes_68: 557694188
-      DirtPalettes_69: 1808598955
       DirtPalettes_7: -693145286
-      DirtPalettes_70: -1601436102
-      DirtPalettes_71: 1172218911
-      DirtPalettes_72: -1048763903
-      DirtPalettes_73: 1972261849
-      DirtPalettes_74: 108909629
-      DirtPalettes_75: 551480454
-      DirtPalettes_76: -1982098000
-      DirtPalettes_77: -1647905506
-      DirtPalettes_78: 1101207514
-      DirtPalettes_79: -487275120
       DirtPalettes_8: 1513557120
-      DirtPalettes_80: 602731675
-      DirtPalettes_81: 1200543929
-      DirtPalettes_82: 363226718
-      DirtPalettes_83: -768119851
-      DirtPalettes_84: -1260545979
-      DirtPalettes_85: 1095665537
-      DirtPalettes_86: 2050512641
-      DirtPalettes_87: 1965961553
-      DirtPalettes_88: 1639946482
-      DirtPalettes_89: -441143142
       DirtPalettes_9: 455562999
-      DirtPalettes_90: 136307379
-      DirtPalettes_91: -798443878
-      DirtPalettes_92: -585787040
-      DirtPalettes_93: -1642327708
-      DirtPalettes_94: -653699237
-      DirtPalettes_95: 1339528665
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 236b23b1ae132184caebf358ff1e85ef, type: 3}
+  m_Name: Boss_Gatekeeper
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyPresetSO
+  archetype: 5
+  respawnPolicy: 1
+  maxHealth: 450
+  maxPosture: 200
+  postureRecoveryRate: 12
+  postureDelay: 1.5
+  walkSpeed: 3
+  chaseSpeed: 5.5
+  detectionRange: 8
+  targetMemoryDuration: 5
+  jumpForce: {x: 6, y: 12}
+  jumpCooldown: 3
+  hoverHeight: 3.5
+  swoopSpeed: 7
+  totalPhases: 2
+  phase2HpThreshold: 0.5
+  canHeal: 0
+  healAmount: 25
+  healCooldown: 15
+  healHpThreshold: 0.35

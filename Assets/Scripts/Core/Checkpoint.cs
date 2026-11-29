@@ -30,7 +30,11 @@ public class Checkpoint : MonoBehaviour
 
     private void OnTriggerStay2D(Collider2D other)
     {
-        if (!activateOnTouch && Input.GetButtonDown("Submit"))
+        if (activateOnTouch)
+            return;
+
+        PlayerInputHandler playerInput = other.GetComponentInParent<PlayerInputHandler>();
+        if (playerInput != null && playerInput.InteractPressed)
         {
             RegisterCheckpoint(other);
         }
@@ -43,6 +47,7 @@ public class Checkpoint : MonoBehaviour
         {
             Vector2 targetPos = spawnPoint != null ? (Vector2)spawnPoint.position : (Vector2)transform.position;
             respawn.SetCheckpoint(targetPos);
+            AudioManager.Play(SoundEventId.CheckpointActivate);
         }
     }
 }
