@@ -55,6 +55,7 @@
 *.DotSettings
 *.DotSettings.user
 *.code-workspace
+/Assets/Sprites/Templates
 
 # Agent & AI tool configurations
 .continue/
